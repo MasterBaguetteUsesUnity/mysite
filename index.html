@@ -6,335 +6,295 @@
 <title>Weightwright — bespoke local AI models</title>
 <meta name="description" content="Bespoke local AI models, tuned to your taste. Pick a base architecture, write your brief, and we tune the weights and ship them to your machine." />
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap');
+
   :root{
-    --bg:#08080c;
-    --card:rgba(255,255,255,.028);
-    --card-hi:rgba(255,255,255,.05);
-    --line:rgba(255,255,255,.08);
-    --line-soft:rgba(255,255,255,.05);
-    --ink:#e9e7f0;
-    --ink-dim:#c3c0d0;
-    --muted:#8f8ca0;
-    --primary:#5b6cff;
-    --primary-hi:#7280ff;
-    --accent:#a78bfa;
-    --signal:#34d399;
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --bg:#0a0e17;
+    --panel:#111725;
+    --panel-2:#151c2c;
+    --line:#222b3d;
+    --line-soft:#1a2231;
+    --ink:#eef1f8;
+    --ink-2:#c2c9da;
+    --muted:#939cb2;
+    --cream:#5563ea;
+    --clay:#b9a7f5;
+    --serif:"Instrument Serif",ui-serif,Georgia,"Times New Roman",serif;
+    --sans:"Inter Tight",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --r:16px;
+    --r:12px;
   }
   *,*::before,*::after{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{
-    margin:0;background:var(--bg);color:var(--ink);
-    font-family:var(--sans);font-size:16px;line-height:1.6;
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-  }
-  body::before{
-    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-    background:
-      radial-gradient(58% 42% at 50% -8%, rgba(91,108,255,.22), transparent 72%),
-      radial-gradient(46% 38% at 92% 4%, rgba(167,139,250,.16), transparent 72%),
-      radial-gradient(52% 40% at 4% 22%, rgba(34,211,238,.08), transparent 72%);
-  }
-  h1,h2,h3,p,dl,dd,dt,figure{margin:0}
-  h1,h2,h3{letter-spacing:-.02em}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,p,dl,dd,dt,ol,ul,figure{margin:0}
+  h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
   a{color:inherit;text-decoration:none}
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-  ::selection{background:rgba(91,108,255,.4);color:#fff}
-  .wrap{width:100%;max-width:1240px;margin:0 auto;padding:0 20px}
+  img{display:block;max-width:100%}
+  ::selection{background:rgba(200,155,116,.35);color:#fff}
+  .wrap{width:100%;max-width:1160px;margin:0 auto;padding:0 20px}
+  section[id],div[id]{scroll-margin-top:76px}
   @media(min-width:640px){.wrap{padding:0 32px}}
-  .eyebrow{font-size:13px;font-weight:500;color:var(--primary)}
+  .eyebrow{font-size:12.5px;font-weight:500;color:var(--clay)}
   .lede{color:var(--muted);font-size:15px;line-height:1.7}
-  .label{font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .label{font-size:11.5px;font-weight:500;color:var(--muted)}
   .mono{font-family:var(--mono)}
 
   /* header */
-  .site-header{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line-soft);background:rgba(8,8,12,.72);backdrop-filter:blur(16px)}
-  .header-inner{display:flex;align-items:center;justify-content:space-between;gap:24px;height:64px}
+  .site-header{position:sticky;top:0;z-index:40;border-bottom:1px solid transparent;background:var(--bg);transition:border-color .3s,background .3s}
+  .site-header.scrolled{border-color:var(--line);background:rgba(12,11,9,.92);backdrop-filter:blur(10px)}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;height:64px}
   .brand{display:flex;align-items:center;gap:10px}
-  .brand-mark{
-    width:32px;height:32px;border-radius:11px;display:grid;place-items:center;
-    background:linear-gradient(135deg,var(--primary),var(--accent));
-    box-shadow:0 0 22px -4px rgba(91,108,255,.9);
-  }
-  .brand-mark i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.95);display:block}
-  .brand-name{font-size:15px;font-weight:600;letter-spacing:-.01em}
-  .nav{display:none;gap:4px}
-  @media(min-width:860px){.nav{display:flex}}
-  .nav a{padding:8px 14px;border-radius:999px;font-size:13.5px;color:var(--muted);transition:color .2s,background .2s}
-  .nav a:hover{color:var(--ink);background:rgba(255,255,255,.045)}
-  .builds-btn{
-    display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;
-    border:1px solid var(--line);border-radius:999px;background:var(--card);
-    font-size:13px;font-weight:500;transition:border-color .2s;
-  }
-  .builds-btn:hover{border-color:rgba(91,108,255,.5)}
-  .count{
-    display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
-    background:var(--primary);color:#fff;font-size:11px;font-weight:600;line-height:1;
-  }
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--cream)}
+  .brand-mark i{width:5px;height:5px;border-radius:50%;background:#fff;display:block}
+  .brand-name{font-size:15px;font-weight:600}
+  .nav{display:none;gap:2px}
+  @media(min-width:900px){.nav{display:flex}}
+  .nav a{padding:8px 13px;border-radius:999px;font-size:13.5px;color:var(--muted);transition:color .2s}
+  .nav a:hover{color:var(--ink)}
+  .builds-btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:500;transition:border-color .2s}
+  .builds-btn:hover{border-color:#4a453e}
+  .count{display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--cream);color:#1a1714;font-size:11px;font-weight:600;line-height:1}
 
   /* hero */
-  .hero{
-    position:relative;overflow:hidden;isolation:isolate;
-    min-height:min(860px,86vh);
-    display:flex;flex-direction:column;justify-content:space-between;
-    padding:clamp(88px,8vw,112px) clamp(20px,5vw,72px) clamp(48px,6vw,80px);
-    container-type:inline-size;
-  }
-  .tiles{
-    position:absolute;inset:-25%;z-index:-2;
-    display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(12,1fr);
-    gap:3px;transform-style:preserve-3d;
-    transform:perspective(1400px) rotateX(58deg) rotateZ(46deg) scale(1.4);
-    transform-origin:center;
-  }
-  .tile{
-    background:#15151f;border-radius:4px;box-shadow:inset 0 0 0 1px #0a0a10;
-    transition:transform .65s cubic-bezier(.2,.7,.2,1),background .65s,box-shadow .65s;
-    will-change:transform;
-  }
-  .tile.up{
-    transform:translateZ(34px);background:#1b2138;
-    box-shadow:inset 0 0 0 1px rgba(91,108,255,.85),0 0 34px rgba(91,108,255,.4);
-  }
-  .hero::after{
-    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-    background:radial-gradient(78% 62% at 50% 42%, transparent 38%, var(--bg) 100%);
-  }
-  .hero-copy{position:relative;z-index:1;display:flex;flex:1;flex-direction:column;justify-content:space-between;gap:40px}
-  .hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
-  .badge{
-    display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 11px;
-    border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.045);
-    font-size:12.5px;font-weight:500;
-  }
-  .badge i{width:6px;height:6px;border-radius:50%;background:var(--primary);box-shadow:0 0 10px var(--primary);display:block}
-  .tagline{font-size:15px;margin-top:16px;max-width:30ch;color:#a8a6b4}
-  .status{display:flex;align-items:center;gap:8px;margin-top:18px;font-family:var(--mono);font-size:11px;color:#83808f}
-  .status i{width:6px;height:6px;border-radius:50%;background:rgba(131,128,143,.5);display:block;transition:background .3s,box-shadow .3s}
-  .status.on{color:#d9d7e2}
-  .status.on i{background:var(--primary);box-shadow:0 0 12px var(--primary)}
-  .specs{display:none;gap:max(20px,2.4vw)}
-  @media(min-width:760px){.specs{display:flex}}
-  .specs>div{padding-left:16px;border-left:1px solid rgba(255,255,255,.1)}
-  .specs dt{font-size:11px;color:#8b889a}
-  .specs dd{margin-top:9px;font-size:14px;font-weight:500;color:#e6e4ee}
-  .hero-bottom{display:flex;flex-direction:column;align-items:center;gap:clamp(22px,2.2vw,32px);text-align:center}
-  .hero-title{
-    display:flex;flex-direction:column;align-items:center;
-    font-size:9.5cqw;font-weight:500;line-height:.92;letter-spacing:-.045em;white-space:nowrap;color:#f8f7fc;
-  }
-  .cta{
-    display:inline-flex;align-items:center;justify-content:center;height:54px;padding:0 30px;
-    border-radius:999px;background:var(--primary);color:#fff;white-space:nowrap;
-    font-size:15px;font-weight:600;letter-spacing:-.01em;
-    box-shadow:0 10px 40px -12px rgba(91,108,255,.9);
-    transition:background .25s,transform .25s;
-  }
-  .cta:hover{background:var(--primary-hi);transform:translateY(-1px)}
-  .cta:focus-visible{outline:3px solid rgba(91,108,255,.7);outline-offset:3px}
-  @container (max-width:760px){
-    .hero-title{font-size:11cqw}
-    .hero{padding-bottom:14vw}
-    .tagline{font-size:13.5px;max-width:32ch}
-    .cta{height:50px;font-size:14px;padding:0 24px}
-  }
+  .hero{padding:56px 0 40px}
+  @media(min-width:900px){.hero{padding:88px 0 56px}}
+  .hero-grid{display:grid;gap:40px;align-items:center}
+  @media(min-width:900px){.hero-grid{grid-template-columns:1.05fr .95fr;gap:64px}}
+  .hero h1{font-size:clamp(40px,6.4vw,64px);line-height:1.02;margin-top:18px}
+  .hero p.lede{margin-top:22px;max-width:34ch;font-size:16px}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 24px;border-radius:999px;font-size:14px;font-weight:600;transition:background .2s,border-color .2s}
+  .btn-solid{background:var(--cream);color:#fff}
+  .btn-solid:hover{background:#6874ee}
+  .btn-line{border:1px solid var(--line);color:var(--ink-2)}
+  .btn-line:hover{border-color:#4a453e;color:var(--ink)}
+  .facts{display:grid;gap:18px;margin-top:44px;padding-top:22px;border-top:1px solid var(--line)}
+  @media(min-width:560px){.facts{grid-template-columns:repeat(3,1fr)}}
+  .facts dt{font-size:11.5px;color:var(--muted)}
+  .facts dd{margin-top:4px;font-size:13.5px;font-weight:500;color:var(--ink-2)}
+  .hero-media{position:relative}
+  .hero-media img{width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--line);border-radius:var(--r)}
+  @media(min-width:560px){.hero-media img{aspect-ratio:5/4}}
+  @media(min-width:900px){.hero-media img{aspect-ratio:4/5}}
+  .hero-media figcaption{margin-top:10px;font-size:12px;color:var(--muted)}
 
   /* sections */
-  .section{padding:80px 0}
-  @media(min-width:860px){.section{padding:104px 0}}
-  .section-head{display:flex;flex-direction:column;gap:24px}
+  section{padding:72px 0}
+  @media(min-width:900px){section{padding:96px 0}}
+  .band{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.014)}
+  .section-head{display:flex;flex-direction:column;gap:20px}
   @media(min-width:860px){.section-head{flex-direction:row;align-items:flex-end;justify-content:space-between}}
-  .h2{font-size:clamp(30px,4.4vw,46px);font-weight:500;line-height:1.02;letter-spacing:-.035em;margin-top:12px;max-width:24ch}
+  .h2{font-size:clamp(30px,4.2vw,44px);line-height:1.05;margin-top:14px;max-width:26ch}
+  .h3{font-family:var(--sans);font-size:17px;font-weight:600}
 
-  /* cards grid */
+  /* model cards */
   .grid{display:grid;gap:16px;margin-top:44px}
   @media(min-width:680px){.grid{grid-template-columns:repeat(2,1fr)}}
-  @media(min-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
-  .card{
-    display:flex;flex-direction:column;padding:24px;border-radius:var(--r);
-    border:1px solid var(--line);background:var(--card);
-    transition:transform .3s,border-color .3s,background .3s,box-shadow .3s;
-  }
-  .card:hover{
-    transform:translateY(-2px);border-color:rgba(91,108,255,.4);background:var(--card-hi);
-    box-shadow:0 24px 60px -30px rgba(91,108,255,.8);
-  }
+  @media(min-width:1060px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .card{display:flex;flex-direction:column;padding:24px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);transition:border-color .3s,transform .3s,background .3s;cursor:pointer;text-align:left;width:100%}
+  .card:hover{transform:translateY(-2px);border-color:#443f38;background:var(--panel-2)}
+  .card:active{transform:translateY(0) scale(.995)}
+  .card:focus-visible{outline:2px solid var(--clay);outline-offset:3px}
   .card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .pill{
-    display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
-    border:1px solid var(--line);background:rgba(255,255,255,.03);
-    font-size:11.5px;color:var(--muted);
-  }
-  .card h3{margin-top:20px;font-size:19px;font-weight:600;letter-spacing:-.015em}
+  .kicker{font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .card h3{margin-top:20px;font-size:19px;font-weight:600;font-family:var(--sans)}
   .card p{margin-top:8px;font-size:13.5px;line-height:1.65;color:var(--muted)}
   .card dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)}
-  .card dt{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
-  .card dd{margin-top:4px;font-size:12.5px;font-weight:500;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card dt{font-size:11px;color:var(--muted)}
+  .card dd{margin-top:4px;font-size:12.5px;font-weight:500;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:22px}
   .from{font-size:13.5px;color:var(--muted)}
   .from b{color:var(--ink);font-weight:600}
-  .go{
-    display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:999px;
-    border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--ink-dim);
-    transition:border-color .25s,color .25s;
-  }
-  .card:hover .go{border-color:rgba(91,108,255,.5);color:var(--ink)}
+  .go{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--ink-2);transition:border-color .25s,color .25s}
+  .card:hover .go{border-color:#4a453e;color:var(--ink)}
 
-  /* panels */
-  .panel{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:24px}
-  @media(min-width:640px){.panel{padding:28px}}
+  /* comparison */
+  .compare{margin-top:40px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .compare-row{display:grid;gap:6px;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .compare-row:last-child{border-bottom:0}
+  @media(min-width:760px){.compare-row{grid-template-columns:1.1fr 1fr 1.1fr;gap:20px;align-items:center;padding:18px 24px}}
+  .compare-row.head{display:none;background:rgba(0,0,0,.2);font-size:12px;color:var(--muted)}
+  @media(min-width:760px){.compare-row.head{display:grid}}
+  .compare-row .k{font-size:13px;font-weight:500;color:var(--ink)}
+  .compare-row .a{font-size:13.5px;color:var(--muted)}
+  .compare-row .b{font-size:13.5px;color:var(--ink-2)}
+
+  /* build brief */
   .brief{display:grid;gap:32px}
-  @media(min-width:980px){.brief{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px}}
-  .field{margin-top:22px}
+  @media(min-width:960px){.brief{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:48px}}
+  .panel{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:22px}
+  @media(min-width:640px){.panel{padding:26px}}
+  .field{margin-top:20px}
   .field:first-child{margin-top:0}
-  .choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-  .choice{
-    height:36px;padding:0 16px;border:1px solid var(--line);border-radius:999px;
-    font-size:12.5px;font-weight:500;color:var(--ink-dim);
-    transition:border-color .2s,color .2s,background .2s;
-  }
-  .choice:hover{border-color:rgba(255,255,255,.3);color:var(--ink)}
-  .choice[aria-pressed="true"]{
-    background:var(--primary);border-color:var(--primary);color:#fff;
-    box-shadow:0 6px 22px -10px rgba(91,108,255,1);
-  }
-  .choice:focus-visible{outline:3px solid rgba(91,108,255,.7);outline-offset:2px}
+  .choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .choice{height:36px;padding:0 15px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ink-2);transition:border-color .2s,color .2s,background .2s}
+  .choice:hover{border-color:#4a453e;color:var(--ink)}
+  .choice[aria-pressed="true"]{background:var(--cream);border-color:var(--cream);color:#fff}
+  .choice:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
   .slider-head{display:flex;align-items:baseline;justify-content:space-between}
   .slider-value{font-size:13px;font-weight:500}
-  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:3px;margin-top:14px;background:rgba(255,255,255,.12);border-radius:999px;cursor:pointer}
-  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 4px rgba(91,108,255,.18)}
-  input[type="range"]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:var(--primary)}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:3px;margin-top:14px;background:#2f2b26;border-radius:999px;cursor:pointer}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--cream)}
+  input[type="range"]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--cream)}
   .hint{font-size:12px;color:var(--muted);margin-top:8px}
-  textarea,input[type="number"],select{
-    width:100%;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
-    background:rgba(0,0,0,.25);color:var(--ink);font-family:var(--sans);font-size:13.5px;outline:none;
-    transition:border-color .2s;
-  }
+  textarea,input[type="number"],select{width:100%;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0a0908;color:var(--ink);font-family:var(--sans);font-size:13.5px;outline:none;transition:border-color .2s}
   select{height:42px;appearance:none}
-  textarea{resize:vertical;min-height:64px}
-  textarea:focus,input[type="number"]:focus,select:focus{border-color:var(--primary)}
-  textarea::placeholder{color:#6b6879}
-  .readouts{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line-soft)}
+  textarea{resize:vertical;min-height:62px}
+  textarea:focus,input[type="number"]:focus,select:focus{border-color:#5b544b}
+  textarea::placeholder{color:#6d675e}
+  .readouts{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line-soft)}
   @media(min-width:640px){.readouts{grid-template-columns:repeat(4,1fr)}}
-  .readout span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
-  .readout b{display:block;margin-top:4px;font-size:13px;font-weight:500;color:var(--ink-dim)}
-  .total-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding-top:22px;border-top:1px solid var(--line-soft)}
+  .readout span{display:block;font-size:11px;color:var(--muted)}
+  .readout b{display:block;margin-top:4px;font-size:13px;font-weight:500;color:var(--ink-2)}
+  .total-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line-soft)}
   .total-value{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:2px}
-  .btn-primary{
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 26px;
-    border-radius:999px;background:var(--primary);color:#fff;font-size:14px;font-weight:600;
-    transition:background .25s;
-  }
-  .btn-primary:hover{background:var(--primary-hi)}
+  .btn-primary{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 26px;border-radius:999px;background:var(--cream);color:#fff;font-size:14px;font-weight:600;transition:background .2s}
+  .btn-primary:hover{background:#6874ee}
   .note{margin-top:12px;font-size:12.5px;line-height:1.6;color:var(--muted)}
-
-  .build-list{margin-top:22px;border-top:1px solid var(--line-soft)}
+  .build-list{margin-top:20px;border-top:1px solid var(--line-soft)}
   .build-item{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
   .build-item strong{font-size:13px;font-weight:600}
   .build-item p{font-size:11.5px;color:var(--muted);margin-top:3px}
-  .build-item .price{font-family:var(--mono);font-size:13px;text-align:right}
+  .build-item .price{font-size:13px;text-align:right}
   .build-item button{margin-top:4px;font-size:11.5px;color:var(--muted)}
-  .build-item button:hover{color:#f87171}
+  .build-item button:hover{color:#e08a7a}
   .build-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;font-size:13px}
   .build-total span:last-child{font-size:17px;font-weight:600}
 
   /* process */
-  .process{border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.012)}
-  .process-grid{display:grid;gap:40px}
+  .process-grid{display:grid;gap:36px}
   @media(min-width:900px){.process-grid{grid-template-columns:1fr 1fr;align-items:center;gap:56px}}
-  .steps{list-style:none;padding:0;margin:36px 0 0;display:grid;gap:10px}
-  .steps li{display:flex;gap:14px;padding:14px 16px;border-radius:14px;border:1px solid transparent;transition:border-color .25s,background .25s}
-  .steps li:hover{border-color:var(--line);background:rgba(255,255,255,.025)}
-  .steps .n{
-    flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
-    border:1px solid var(--line);background:rgba(255,255,255,.03);
-    font-family:var(--mono);font-size:11px;color:var(--primary);
-  }
-  .steps h3{font-size:15px;font-weight:600}
+  .process-media img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);border-radius:var(--r)}
+  .steps{list-style:none;padding:0;margin:32px 0 0}
+  .steps li{display:flex;gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+  .steps li:last-child{border-bottom:1px solid var(--line)}
+  .steps .n{flex:none;font-size:12px;font-weight:500;color:var(--clay);padding-top:2px}
+  .steps h3{font-family:var(--sans);font-size:15px;font-weight:600}
   .steps p{margin-top:6px;max-width:42ch;font-size:13.5px;line-height:1.65;color:var(--muted)}
-  .chassis{position:relative;aspect-ratio:4/3;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:#101014}
-  .chassis img{width:100%;height:100%;object-fit:cover;display:block}
-  .chassis::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,8,12,.85),transparent 60%)}
-  .chassis span{
-    position:absolute;left:20px;bottom:18px;z-index:1;
-    padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);
-    background:rgba(0,0,0,.4);backdrop-filter:blur(6px);
-    font-size:11.5px;color:rgba(255,255,255,.8);
-  }
+
+  /* guide */
+  .guide{max-width:820px}
+  .guide-step{border-top:1px solid var(--line);padding-top:28px;margin-top:28px}
+  .guide-step:first-of-type{border-top:0;padding-top:0;margin-top:32px}
+  .guide-step-head{display:flex;align-items:baseline;gap:12px}
+  .guide-step-head .n{font-size:12px;font-weight:500;color:var(--clay)}
+  .guide-step-head h3{font-family:var(--sans);font-size:17px;font-weight:600}
+  .guide-body{padding-left:28px;margin-top:10px}
+  .guide-body p{font-size:14px;line-height:1.7;color:var(--muted);margin-bottom:12px}
+  .guide-body p:last-child{margin-bottom:0}
+  code.inline{font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+  pre{margin:0;overflow-x:auto;padding:14px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--ink-2)}
+  .code{border:1px solid var(--line);border-radius:10px;background:#090807;margin-top:12px;overflow:hidden}
+  .code-head{border-bottom:1px solid var(--line);padding:8px 16px;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .toc{display:flex;flex-wrap:wrap;gap:8px 24px;padding:16px 0;margin-top:28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px}
+  .toc a{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+  .toc a:hover{text-decoration-color:var(--ink)}
 
   /* tables */
-  .table-wrap{margin-top:28px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+  .table-wrap{margin-top:24px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
   .scroll{overflow-x:auto}
-  table{width:100%;min-width:700px;border-collapse:collapse;text-align:left}
-  thead th{
-    padding:14px 20px;border-bottom:1px solid var(--line);
-    font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
-  }
-  tbody td{padding:14px 20px;border-bottom:1px solid var(--line-soft);font-size:13px;color:var(--ink-dim)}
+  table{width:100%;min-width:640px;border-collapse:collapse;text-align:left}
+  thead th{padding:12px 18px;border-bottom:1px solid var(--line);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  tbody td{padding:12px 18px;border-bottom:1px solid var(--line-soft);font-size:13px;color:var(--ink-2)}
   tbody tr:last-child td{border-bottom:0}
-  tbody tr:hover{background:rgba(255,255,255,.02)}
-  td .name{font-size:14px;font-weight:500;color:var(--ink)}
+  td .name{font-size:13.5px;font-weight:500;color:var(--ink)}
   td .role{font-size:11.5px;color:var(--muted);margin-left:8px}
 
   /* rig */
   .rig-grid{display:grid;gap:32px}
-  @media(min-width:980px){.rig-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px}}
+  @media(min-width:960px){.rig-grid{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:48px}}
   .result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-  .speed{
-    margin-top:8px;font-size:60px;font-weight:600;line-height:1;letter-spacing:-.04em;
-    background:linear-gradient(135deg,#fff,rgba(255,255,255,.45));
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .speed small{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-left:8px;-webkit-text-fill-color:var(--muted)}
-  .verdict{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:11.5px;font-weight:500;white-space:nowrap}
-  .verdict.fits{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1);color:#6ee7b7}
-  .verdict.partial{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1);color:#fcd34d}
-  .verdict.too-large{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1);color:#fca5a5}
-  .recs{margin-top:22px;padding-top:20px;border-top:1px solid var(--line-soft)}
+  .speed{margin-top:6px;font-family:var(--serif);font-size:56px;line-height:1;letter-spacing:-.02em}
+  .speed small{font-family:var(--sans);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-left:6px}
+  .verdict{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:11.5px;font-weight:500;white-space:nowrap;color:var(--ink-2)}
+  .verdict.fits{border-color:#3f5545;color:#a9c3ae}
+  .verdict.partial{border-color:#5a4c30;color:#d6bd8a}
+  .verdict.too-large{border-color:#5a3630;color:#d99c92}
+  .recs{margin-top:20px;padding-top:18px;border-top:1px solid var(--line-soft)}
   .recs ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
-  .recs li{display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--ink-dim)}
-  .recs li span:last-child{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+  .recs li{display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--ink-2)}
+  .recs li span:last-child{font-size:11px;letter-spacing:.06em;color:var(--muted)}
 
-  /* glossary */
-  .glossary{margin-top:32px;display:grid;gap:10px}
-  details{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:0 20px;transition:border-color .25s,background .25s}
-  details[open]{border-color:rgba(91,108,255,.32);background:var(--card-hi)}
-  summary{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:18px 0;cursor:pointer;list-style:none}
+  /* faq + glossary */
+  .faq{max-width:820px;margin-top:36px;border-top:1px solid var(--line)}
+  details{border-bottom:1px solid var(--line)}
+  summary{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:20px 0;cursor:pointer;list-style:none}
   summary::-webkit-details-marker{display:none}
-  summary h3{font-size:15px;font-weight:600}
-  summary p{margin-top:4px;font-size:13.5px;color:var(--muted)}
+  summary h3{font-family:var(--sans);font-size:15.5px;font-weight:500}
   summary .plus{font-size:18px;line-height:1;color:var(--muted);transition:transform .3s}
   details[open] summary .plus{transform:rotate(45deg)}
-  .detail-body{padding:0 24px 22px 0;max-width:72ch}
-  .detail-body p{font-size:14px;line-height:1.7;color:var(--ink-dim)}
-  .detail-body .more{margin-top:12px;border:1px solid var(--line-soft);border-radius:12px;background:rgba(0,0,0,.25);padding:12px 16px;font-size:12.5px;color:var(--muted)}
+  .detail-body{padding:0 32px 22px 0;max-width:70ch}
+  .detail-body p{font-size:14px;line-height:1.7;color:var(--muted)}
+  .detail-body .more{margin-top:12px;border:1px solid var(--line-soft);border-radius:10px;background:#0a0908;padding:12px 14px;font-size:12.5px;color:var(--muted)}
+  .glossary details:first-of-type{border-top:1px solid var(--line)}
+
+  /* gallery + closing band */
+  .shot img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);border-radius:var(--r);display:block}
+  .shot figcaption{margin-top:10px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+  .cta-band{border:1px solid var(--line);border-radius:16px;padding:44px 28px;background:linear-gradient(135deg,rgba(85,99,234,.24),rgba(17,23,37,1) 58%,rgba(185,167,245,.18))}
+  @media(min-width:768px){.cta-band{padding:56px 48px}}
+  .cta-band h2{max-width:24ch}
 
   /* footer */
-  .site-footer{border-top:1px solid var(--line-soft)}
-  .footer-grid{display:grid;gap:36px;padding:56px 0}
+  .site-footer{border-top:1px solid var(--line)}
+  .footer-grid{display:grid;gap:36px;padding:52px 0}
   @media(min-width:860px){.footer-grid{grid-template-columns:1.2fr 1fr 1fr}}
   .footer-links{display:grid;grid-template-columns:1fr 1fr;gap:32px}
-  .footer-links ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px;font-size:14px}
-  .footer-links a{color:var(--ink-dim);transition:color .2s}
+  .footer-links ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px;font-size:14px}
+  .footer-links a{color:var(--ink-2);transition:color .2s}
   .footer-links a:hover{color:var(--ink)}
-  .footer-bottom{border-top:1px solid var(--line-soft);padding:20px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
-  .online{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-dim);margin-top:16px}
-  @media(min-width:860px){.online{justify-content:flex-end}}
-  .online i{width:6px;height:6px;border-radius:50%;background:var(--signal);box-shadow:0 0 10px 2px rgba(52,211,153,.6);display:block}
+  .footer-bottom{border-top:1px solid var(--line);padding:20px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+  .status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2);margin-top:14px}
+  @media(min-width:860px){.status{justify-content:flex-end}}
+  .status i{width:6px;height:6px;border-radius:50%;background:var(--clay);display:block}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* launch overlay */
+  .launch{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none;transition:opacity .22s ease}
+  .launch.out{opacity:0}
+  .launch-panel{position:absolute;inset:0;background:var(--tint,#b3aaa1);transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .45s ease,clip-path .5s cubic-bezier(.22,1,.36,1)}
+  .launch-panel.half{inset:auto 0;height:50%}
+  .launch-panel.half.top{top:0}
+  .launch-panel.half.bottom{bottom:0}
+  .launch-label{position:relative;z-index:2;display:flex;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:0 24px;opacity:0;transition:opacity .25s ease .1s}
+  .launch.play .launch-label{opacity:1}
+  .launch-label span{font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:rgba(26,23,20,.45)}
+  .launch-label strong{font-family:var(--serif);font-weight:400;font-size:clamp(28px,5vw,46px);color:rgba(26,23,20,.88);line-height:1.1}
+
+  .launch.rise .launch-panel{transform:translateY(100%)}
+  .launch.rise.play .launch-panel{transform:translateY(0)}
+  .launch.wipe .launch-panel{transform:scaleX(0);transform-origin:left}
+  .launch.wipe.play .launch-panel{transform:scaleX(1)}
+  .launch.curtain .launch-panel{transform:scaleY(0);transform-origin:top}
+  .launch.curtain.play .launch-panel{transform:scaleY(1)}
+  .launch.sweep .launch-panel{transform:translateX(-115%) skewX(7deg)}
+  .launch.sweep.play .launch-panel{transform:translateX(0) skewX(0)}
+  .launch.iris .launch-panel{clip-path:circle(0% at 50% 50%)}
+  .launch.iris.play .launch-panel{clip-path:circle(140% at 50% 50%)}
+  .launch.zoom .launch-panel{opacity:0;transform:scale(1.12)}
+  .launch.zoom.play .launch-panel{opacity:1;transform:scale(1)}
+  .launch.fade .launch-panel{opacity:0}
+  .launch.fade.play .launch-panel{opacity:1}
+  .launch.split .launch-panel.top{transform:translateY(-100%)}
+  .launch.split .launch-panel.bottom{transform:translateY(100%)}
+  .launch.split.play .launch-panel{transform:translateY(0)}
 
   @media(prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
-    .tile,.cta,.card,.go{transition:none}
-    .tile.up{transform:none}
+    .card,.btn,.go,.reveal{transition:none}
+    .reveal{opacity:1;transform:none}
+    .launch{display:none}
   }
 </style>
 </head>
 <body>
 
-<header class="site-header">
+<header class="site-header" id="siteHeader">
   <div class="wrap header-inner">
     <a class="brand" href="#top">
       <span class="brand-mark"><i></i></span>
@@ -342,42 +302,46 @@
     </a>
     <nav class="nav">
       <a href="#models">Models</a>
+      <a href="#why">Why local</a>
       <a href="#build">Build brief</a>
+      <a href="#how">How to use</a>
       <a href="#gpus">Hardware</a>
-      <a href="#rig">Rig check</a>
-      <a href="#glossary">Glossary</a>
+      <a href="#faq">FAQ</a>
     </nav>
-    <a class="builds-btn" href="#build">
-      Your builds
-      <span class="count" id="manifestCount">0</span>
-    </a>
+    <a class="builds-btn" href="#build">Your builds <span class="count" id="manifestCount">0</span></a>
   </div>
 </header>
 
 <main id="top">
   <section class="hero">
-    <div class="tiles" id="tiles" aria-hidden="true"></div>
-    <div class="hero-copy">
-      <div class="hero-top">
-        <div>
-          <span class="badge"><i></i>Weightwright</span>
-          <p class="tagline">A local model tuned to your taste, then shipped as weights. Nothing leaves your machine.</p>
-          <p class="status" id="status"><i></i><span id="statusText">Standby</span></p>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Bespoke local models</p>
+        <h1>A model that writes<br />the way you do.</h1>
+        <p class="lede">
+          Pick a base architecture, describe the work, and we tune the weights to it. You get a file that runs on your
+          own machine, with no account, no connection and no one reading over your shoulder.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-solid" href="#models">Browse base models</a>
+          <a class="btn btn-line" href="#how">How it works</a>
         </div>
-        <dl class="specs">
-          <div><dt>Precision</dt><dd>Q4 &middot; Q8 &middot; FP16</dd></div>
-          <div><dt>Context</dt><dd>32K &ndash; 128K</dd></div>
-          <div><dt>Runtime</dt><dd>llama.cpp</dd></div>
+        <dl class="facts">
+          <div><dt>Delivered as</dt><dd>GGUF weights</dd></div>
+          <div><dt>Runs</dt><dd>Offline, on your machine</dd></div>
+          <div><dt>Tuned</dt><dd>By hand, to your brief</dd></div>
         </dl>
       </div>
-      <div class="hero-bottom">
-        <h1 class="hero-title"><span>Built to order.</span><span>Tuned to you.</span></h1>
-        <a class="cta" href="#models">Start your build</a>
-      </div>
+      <figure class="hero-media">
+        <img
+          src="https://media.base44.com/images/public/6b220663854953bda4230ba5/a800b4cfdf55f7947a68f36a9f97e208_generated_image.png"
+          alt="A frosted glass sphere of concentric rings lit from within by soft indigo light" />
+        <figcaption>One file, one machine. Yours arrives as a download, not a subscription.</figcaption>
+      </figure>
     </div>
   </section>
 
-  <section class="section" id="models">
+  <section id="models">
     <div class="wrap">
       <div class="section-head">
         <div>
@@ -389,11 +353,106 @@
           weights to your taste before anything ships.
         </p>
       </div>
-      <div class="grid" id="modelGrid"></div>
+      <div class="grid reveal" id="modelGrid"></div>
     </div>
   </section>
 
-  <section class="section" id="build" style="border-top:1px solid var(--line-soft)">
+  <section class="band" id="why">
+    <div class="wrap">
+      <div style="max-width:42rem">
+        <p class="eyebrow">Why local</p>
+        <h2 class="h2">A hosted assistant is someone else&rsquo;s computer holding your words.</h2>
+        <p class="lede" style="margin-top:18px">
+          ChatGPT and Claude are excellent tools, and for the hardest questions they are still ahead. But they run behind
+          an account, a meter and a connection. A local model is a file you own, running on hardware you already paid for.
+        </p>
+      </div>
+
+      <div class="compare reveal">
+        <div class="compare-row head">
+          <span></span><span>Hosted assistant</span><span style="color:var(--ink)">A local model</span>
+        </div>
+        <div class="compare-row">
+          <span class="k">Where your prompts go</span>
+          <span class="a">To someone else&rsquo;s servers</span>
+          <span class="b">Nowhere. They stay on your disk</span>
+        </div>
+        <div class="compare-row">
+          <span class="k">What it costs</span>
+          <span class="a">Per token, for as long as you use it</span>
+          <span class="b">One payment, then use it as much as you like</span>
+        </div>
+        <div class="compare-row">
+          <span class="k">When the connection drops</span>
+          <span class="a">It stops working</span>
+          <span class="b">It keeps working</span>
+        </div>
+        <div class="compare-row">
+          <span class="k">What you can change</span>
+          <span class="a">The system prompt</span>
+          <span class="b">The weights themselves</span>
+        </div>
+        <div class="compare-row">
+          <span class="k">What it knows about your work</span>
+          <span class="a">What you paste in, each time</span>
+          <span class="b">Your documents, tuned into the model</span>
+        </div>
+        <div class="compare-row">
+          <span class="k">The honest trade-off</span>
+          <span class="a">Closest to the frontier</span>
+          <span class="b">A step behind the very largest models</span>
+        </div>
+      </div>
+
+      <p class="lede" style="margin-top:24px;max-width:42rem">
+        The trade-off is real: you supply the machine, and you do the waiting while it writes. If that is a fair trade for
+        your work, the <a href="#glossary" style="text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)">glossary</a>
+        explains every setting in plain words before you buy.
+      </p>
+    </div>
+  </section>
+
+  <section id="uses">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">What people run</p>
+          <h2 class="h2">Four jobs a local model<br />already does well.</h2>
+        </div>
+        <p class="lede" style="max-width:24rem">
+          These are the briefs we tune most often. Each one starts from a base model and ends as a file you keep.
+        </p>
+      </div>
+      <div class="grid reveal" style="margin-top:40px">
+        <a class="card" href="#build" data-pick="mistral-nemo-12b">
+          <span class="kicker">Contracts and case files</span>
+          <h3>Long documents, your house style</h3>
+          <p>Summaries and clause checks on a machine that never talks to the internet.</p>
+          <div class="card-foot"><span class="from">Start from <b>Mistral NeMo 12B</b></span><span class="go">Configure &rarr;</span></div>
+        </a>
+        <a class="card" href="#build" data-pick="qwen-2-5-32b">
+          <span class="kicker">Code review</span>
+          <h3>A reader that knows your repos</h3>
+          <p>Refactors and reviews in your conventions, because it was tuned on your own code.</p>
+          <div class="card-foot"><span class="from">Start from <b>Qwen 2.5 32B</b></span><span class="go">Configure &rarr;</span></div>
+        </a>
+        <a class="card" href="#build" data-pick="llama-3-1-8b">
+          <span class="kicker">Customer support</span>
+          <h3>The same answer in four languages</h3>
+          <p>One tone, every language your customers write in, with no per-seat cost.</p>
+          <div class="card-foot"><span class="from">Start from <b>Llama 3.1 8B</b></span><span class="go">Configure &rarr;</span></div>
+        </a>
+        <a class="card" href="#build" data-pick="gemma-2-27b">
+          <span class="kicker">Writing</span>
+          <h3>Drafts that keep your voice</h3>
+          <p>Edits and rewrites that hold your style instead of drifting into generic assistant prose.</p>
+          <div class="card-foot"><span class="from">Start from <b>Gemma 2 27B</b></span><span class="go">Configure &rarr;</span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="build">
     <div class="wrap brief">
       <div>
         <p class="eyebrow">Your build brief</p>
@@ -432,38 +491,32 @@
           <p class="hint" id="censorHint"></p>
         </div>
 
-        <div class="field" style="margin-top:28px;padding-top:24px;border-top:1px solid var(--line-soft)">
+        <div class="field" style="margin-top:26px;padding-top:22px;border-top:1px solid var(--line-soft)">
           <p class="label">Fine settings</p>
-
-          <div class="field" style="margin-top:18px">
+          <div class="field" style="margin-top:16px">
             <div class="slider-head"><span class="label">GPU offload</span><span class="slider-value" id="offloadValue">100%</span></div>
             <input type="range" id="offload" min="0" max="100" step="5" value="100" />
             <p class="hint">Share of layers kept on the graphics card.</p>
           </div>
-
           <div class="field">
             <div class="slider-head"><span class="label">Temperature</span><span class="slider-value" id="temperatureValue">0.70</span></div>
             <input type="range" id="temperature" min="0" max="2" step="0.05" value="0.7" />
             <p class="hint">Low is focused and repeatable, high is adventurous.</p>
           </div>
-
           <div class="field">
             <div class="slider-head"><span class="label">Top-p</span><span class="slider-value" id="topPValue">0.90</span></div>
             <input type="range" id="topP" min="0.1" max="1" step="0.01" value="0.9" />
             <p class="hint">How wide a net it casts for the next token.</p>
           </div>
-
           <div class="field">
             <div class="slider-head"><span class="label">Repeat penalty</span><span class="slider-value" id="repeatValue">1.10</span></div>
             <input type="range" id="repeat" min="1" max="1.5" step="0.01" value="1.1" />
             <p class="hint">Higher discourages looping.</p>
           </div>
-
           <div class="field">
             <p class="label">How should it write</p>
             <textarea id="persona" maxlength="240" placeholder="You are the assistant for a small architecture studio. Be brief and concrete."></textarea>
           </div>
-
           <div class="field">
             <p class="label">What should it know</p>
             <textarea id="notes" maxlength="240" placeholder="Your domain, your vocabulary, the languages you work in."></textarea>
@@ -482,45 +535,266 @@
     </div>
   </section>
 
-  <section class="section process" id="process">
+  <section class="band" id="process">
     <div class="wrap process-grid">
-      <div class="chassis">
+      <figure class="process-media">
         <img
-          src="https://media.base44.com/images/public/6b220663854953bda4230ba5/5605d0f79d097228c771c6e1f3f6d868_generated_4932f69e.png"
-          alt="A machined model chassis with a smoked glass window revealing stacked compute plates" />
-        <span>Chassis &middot; revision 04</span>
-      </div>
+          src="https://media.base44.com/images/public/6b220663854953bda4230ba5/057beaad425a294f29799b641798a6fb_generated_image.png"
+          alt="A quiet studio desk with a workstation tower and a monitor showing a soft indigo gradient" />
+      </figure>
       <div>
         <p class="eyebrow">The workshop</p>
         <h2 class="h2">Three steps to a model that is yours.</h2>
         <ol class="steps">
-          <li>
-            <span class="n">01</span>
-            <div>
-              <h3>Tell us the job</h3>
-              <p>Describe how it should write, what it has to know and the machine it has to run on. A base architecture is only the starting point.</p>
-            </div>
-          </li>
-          <li>
-            <span class="n">02</span>
-            <div>
-              <h3>We tune the weights</h3>
-              <p>Your brief becomes a fine-tune: tone, vocabulary, examples, then precision, context, guardrails and runtime set to your hardware.</p>
-            </div>
-          </li>
-          <li>
-            <span class="n">03</span>
-            <div>
-              <h3>Run it offline</h3>
-              <p>You get the finished weights as a signed download, with the exact launch flags for your settings.</p>
-            </div>
-          </li>
+          <li><span class="n">01</span><div><h3>Tell us the job</h3><p>Describe how it should write, what it has to know and the machine it has to run on. A base architecture is only the starting point.</p></div></li>
+          <li><span class="n">02</span><div><h3>We tune the weights</h3><p>Your brief becomes a fine-tune: tone, vocabulary, examples, then precision, context and guardrails set to your hardware.</p></div></li>
+          <li><span class="n">03</span><div><h3>Run it offline</h3><p>You get the finished weights as a signed download, with the exact launch flags for the settings you chose.</p></div></li>
         </ol>
       </div>
     </div>
   </section>
 
-  <section class="section" id="gpus">
+  <section id="workshop">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Inside the workshop</p>
+          <h2 class="h2">Small room, quiet machines.</h2>
+        </div>
+        <p class="lede" style="max-width:24rem">
+          Every build is tuned, tested and packaged by hand. No queue of automated jobs, no shared training pool.
+        </p>
+      </div>
+      <div class="grid reveal" style="margin-top:40px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+        <figure class="shot">
+          <img src="https://media.base44.com/images/public/6b220663854953bda4230ba5/a79262a9a5d903e55821ef95ec75795f_generated_image.png" alt="Stacked brushed aluminium compute plates with a thin line of pale blue light between each layer" />
+          <figcaption>The plates a build is tuned on. Each one is a batch of examples.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="https://media.base44.com/images/public/6b220663854953bda4230ba5/6dc97a9b241807e0213d517595244fbf_generated_image.png" alt="Three matte black compute modules on a pale concrete shelf lit by soft violet light" />
+          <figcaption>Three finished builds waiting on the shelf, each with its own brief.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="https://media.base44.com/images/public/6b220663854953bda4230ba5/b6835da848055ef3e571f90429fec192_generated_image.png" alt="An exploded view of a glass and aluminium module with its layers floating apart" />
+          <figcaption>What ships: weights, flags, and the brief the tuning came from.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap guide">
+      <p class="eyebrow">How to use</p>
+      <h2 class="h2">From download to first prompt.</h2>
+      <p class="lede" style="margin-top:16px;max-width:34rem">
+        Your build arrives as a single GGUF file. It needs one program to run it and nothing else: no account, no
+        installer bundle, no connection after the download finishes.
+      </p>
+      <div class="toc">
+        <a href="#run">Running your model</a>
+        <a href="#train">Training your own</a>
+        <a href="#gpus">Which card you need</a>
+        <a href="#rig">Check your rig</a>
+      </div>
+
+      <div id="run" style="margin-top:40px">
+        <h3 class="h3">Running your model</h3>
+        <p class="lede" style="margin-top:8px">Four steps, about ten minutes on a machine that already has a driver installed.</p>
+
+        <div class="guide-step">
+          <div class="guide-step-head"><span class="n">01</span><h3>Download the file and check it</h3></div>
+          <div class="guide-body">
+            <p>
+              The download link in your order email points at one file, named for its model and precision, for example
+              <code class="inline">weightwright-8b-q4_k_m.gguf</code>. Keep the launch flags file next to it: those are the
+              settings your build was tuned for.
+            </p>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-head"><span class="n">02</span><h3>Install one runner</h3></div>
+          <div class="guide-body">
+            <p>Any of these reads a GGUF file. Pick the one that matches how you like to work.</p>
+            <div class="table-wrap" style="margin-top:14px">
+              <div class="scroll">
+                <table>
+                  <thead><tr><th>Runner</th><th>Best for</th><th>Start with</th></tr></thead>
+                  <tbody>
+                    <tr><td class="name">llama.cpp</td><td>The reference build. Fastest to tune, all flags exposed.</td><td class="mono" style="font-size:12px">brew install llama.cpp</td></tr>
+                    <tr><td class="name">Ollama</td><td>A Modelfile, a name, and it is a one-word command after that.</td><td class="mono" style="font-size:12px">ollama create my-model -f Modelfile</td></tr>
+                    <tr><td class="name">LM Studio</td><td>A desktop app. No terminal at all.</td><td class="mono" style="font-size:12px">lmstudio.ai</td></tr>
+                    <tr><td class="name">vLLM</td><td>Serving several users or apps at once from one machine.</td><td class="mono" style="font-size:12px">vllm serve ./model</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-head"><span class="n">03</span><h3>Load it with the flags from your order</h3></div>
+          <div class="guide-body">
+            <p>
+              The three flags that matter are the context window, how many layers go on the card, and the sampling
+              settings. Your order lists the exact values; this is what they look like on an 8B build with a 24 GB card.
+            </p>
+            <div class="code">
+              <div class="code-head">llama.cpp</div>
+              <pre>llama-cli -m weightwright-8b-q4_k_m.gguf -c 32768 -ngl 99 --temp 0.7 --top-p 0.9</pre>
+            </div>
+            <p style="margin-top:12px">
+              If it is slow, <code class="inline">-ngl</code> is the first thing to check. Every layer that stays on the CPU
+              costs speed. If it runs out of memory, lower <code class="inline">-c</code> first, then move a few layers off
+              the card.
+            </p>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-head"><span class="n">04</span><h3>Give it a name, then point your tools at it</h3></div>
+          <div class="guide-body">
+            <p>
+              With Ollama, a Modelfile bakes the settings in so you never type them again. Everything downstream then
+              talks to it like any other chat API.
+            </p>
+            <div class="code">
+              <div class="code-head">Modelfile</div>
+              <pre>FROM ./weightwright-8b-q4_k_m.gguf
+PARAMETER num_ctx 32768
+PARAMETER temperature 0.7
+SYSTEM "You are the assistant for a small architecture studio."</pre>
+            </div>
+            <div class="code">
+              <div class="code-head">Local API</div>
+              <pre>llama-server -m weightwright-8b-q4_k_m.gguf -c 32768 -ngl 99 --port 8080
+
+curl http://localhost:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"messages":[{"role":"user","content":"Draft a reply to this email."}]}'</pre>
+            </div>
+            <p style="margin-top:12px">
+              That endpoint is OpenAI-compatible, so any editor extension, note app or script that lets you set a base URL
+              will work. Nothing leaves the machine.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div id="train" style="margin-top:64px;padding-top:48px;border-top:1px solid var(--line)">
+        <p class="eyebrow">Do it yourself</p>
+        <h3 class="h2" style="font-size:clamp(26px,3.6vw,34px)">Training your own on your own machine.</h3>
+        <p class="lede" style="margin-top:14px;max-width:42rem">
+          Everything we do for you can be done at home. A fine-tune teaches an existing model your style, your vocabulary
+          and your house rules. It does not add new reasoning: for that you need a bigger base, not more training.
+        </p>
+
+        <div class="grid reveal" style="margin-top:28px;grid-template-columns:1fr">
+          <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+            <div class="panel" style="padding:18px">
+              <h3 style="font-family:var(--sans);font-size:14px;font-weight:600">A few hundred examples</h3>
+              <p class="note" style="margin-top:8px">200 to 1,000 pairs of the prompt you would give it and the answer you would want. Consistent formatting matters far more than volume.</p>
+            </div>
+            <div class="panel" style="padding:18px">
+              <h3 style="font-family:var(--sans);font-size:14px;font-weight:600">One card with room</h3>
+              <p class="note" style="margin-top:8px">A 4-bit LoRA on an 8B model trains in 12 to 16 GB of VRAM. Bigger bases need proportionally more.</p>
+            </div>
+            <div class="panel" style="padding:18px">
+              <h3 style="font-family:var(--sans);font-size:14px;font-weight:600">A held-out set</h3>
+              <p class="note" style="margin-top:8px">Set aside 50 examples you never train on. Without them you cannot tell whether it learned your style or just memorised your data.</p>
+            </div>
+          </div>
+        </div>
+
+        <h4 class="h3" style="margin-top:40px">What it costs in hardware</h4>
+        <div class="table-wrap">
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Base</th><th>VRAM for a 4-bit LoRA</th><th>Roughly</th></tr></thead>
+              <tbody>
+                <tr><td class="name">8B</td><td>12&ndash;16 GB</td><td>1&ndash;3 hours on one card</td></tr>
+                <tr><td class="name">14B</td><td>16&ndash;24 GB</td><td>3&ndash;6 hours</td></tr>
+                <tr><td class="name">32B</td><td>24&ndash;48 GB</td><td>8&ndash;16 hours</td></tr>
+                <tr><td class="name">70B</td><td>2 &times; 48 GB or more</td><td>A day or more, or rent</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h4 class="h3" style="margin-top:40px">The tools that do the work</h4>
+        <div class="table-wrap">
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Tool</th><th>Why</th><th>Install</th></tr></thead>
+              <tbody>
+                <tr><td class="name">Unsloth</td><td>Fastest 4-bit LoRA training, single Python script.</td><td class="mono" style="font-size:12px">pip install unsloth</td></tr>
+                <tr><td class="name">Axolotl</td><td>YAML config files, reproducible runs, many bases.</td><td class="mono" style="font-size:12px">pip install axolotl</td></tr>
+                <tr><td class="name">llama.cpp</td><td>Built-in finetune for small models on modest hardware.</td><td class="mono" style="font-size:12px">llama-finetune --help</td></tr>
+                <tr><td class="name">MLX</td><td>Apple silicon only, trains on unified memory.</td><td class="mono" style="font-size:12px">pip install mlx-lm</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h4 class="h3" style="margin-top:40px">The short version, end to end</h4>
+
+        <div class="guide-step" style="border-top:1px solid var(--line);margin-top:20px">
+          <div class="guide-body" style="padding-left:0">
+            <p><strong style="color:var(--ink)">1. Write the data.</strong> One JSON object per line, in the chat format the base model was trained on.</p>
+            <div class="code">
+              <div class="code-head">dataset.jsonl</div>
+              <pre>{"messages":[{"role":"user","content":"Summarise this clause."},{"role":"assistant","content":"The tenant pays…"}]}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-body" style="padding-left:0">
+            <p><strong style="color:var(--ink)">2. Load the base in 4-bit and attach a LoRA.</strong> Only the small adapter trains, which is what keeps the memory bill low.</p>
+            <div class="code">
+              <div class="code-head">train.py</div>
+              <pre>from unsloth import FastLanguageModel
+
+model, tokenizer = FastLanguageModel.from_pretrained(
+    "unsloth/Llama-3.1-8B-bnb-4bit", max_seq_length=4096)
+model = FastLanguageModel.get_peft_model(
+    model, r=16, lora_alpha=16, lora_dropout=0.0)</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-body" style="padding-left:0">
+            <p><strong style="color:var(--ink)">3. Train for one to three epochs.</strong> More than that and it starts reciting your examples instead of learning from them. Watch the loss on your held-out set, not the training loss.</p>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-body" style="padding-left:0">
+            <p><strong style="color:var(--ink)">4. Merge, convert, quantize.</strong> The adapter becomes part of the weights, then llama.cpp turns it into the same GGUF file you would have bought.</p>
+            <div class="code">
+              <div class="code-head">package it</div>
+              <pre>python llama.cpp/convert_hf_to_gguf.py ./merged --outfile model-f16.gguf
+./llama-quantize model-f16.gguf model-q4_k_m.gguf Q4_K_M</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-body" style="padding-left:0">
+            <p><strong style="color:var(--ink)">5. Test it the way you will use it.</strong> Twenty real prompts, read by a person. If it is worse than the base on general questions, the data is too narrow, not the training too short.</p>
+          </div>
+        </div>
+
+        <p class="panel" style="margin-top:28px;padding:18px;font-size:13.5px;line-height:1.7;color:var(--muted);max-width:46rem">
+          Worth saying plainly: most people who think they need a fine-tune need better prompts and a bigger base model.
+          Tune when you have a style to match or vocabulary to teach, and expect a day of work the first time.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="gpus">
     <div class="wrap">
       <p class="eyebrow">Hardware guide</p>
       <h2 class="h2">Which card carries which model.</h2>
@@ -533,21 +807,15 @@
         <div class="scroll">
           <table>
             <thead>
-              <tr>
-                <th>Model</th>
-                <th>Q4_K_M</th>
-                <th>Q8_0</th>
-                <th>FP16</th>
-                <th>Comfortable on</th>
-              </tr>
+              <tr><th>Model</th><th>Q4_K_M</th><th>Q8_0</th><th>FP16</th><th>Comfortable on</th></tr>
             </thead>
             <tbody id="modelTable"></tbody>
           </table>
         </div>
       </div>
 
-      <h2 class="h2" style="font-size:clamp(24px,3vw,32px);margin-top:56px">Common cards, and what they run well</h2>
-      <p class="lede" style="margin-top:10px;max-width:42rem">
+      <h3 class="h3" style="margin-top:48px;font-size:22px">Common cards, and what they run well</h3>
+      <p class="lede" style="margin-top:8px;max-width:42rem">
         The best build that fits entirely in VRAM, with a rough decode speed at that size.
       </p>
 
@@ -555,30 +823,21 @@
         <div class="scroll">
           <table>
             <thead>
-              <tr>
-                <th>Card</th>
-                <th>VRAM</th>
-                <th>Bandwidth</th>
-                <th>Best full-VRAM build</th>
-                <th>Est. speed</th>
-              </tr>
+              <tr><th>Card</th><th>VRAM</th><th>Bandwidth</th><th>Best full-VRAM build</th><th>Est. speed</th></tr>
             </thead>
             <tbody id="gpuTable"></tbody>
           </table>
         </div>
       </div>
 
-      <div class="panel" style="margin-top:24px">
-        <p class="lede">
-          Context costs memory too. A 32K window on an 8B model adds about 4 GB of KV cache on top of the weights, so
-          leave room for it. The rig check below works out the exact numbers for your card, model, precision and context
-          together.
-        </p>
-      </div>
+      <p class="panel" style="margin-top:20px;padding:18px;font-size:13.5px;line-height:1.7;color:var(--muted)">
+        Context costs memory too. A 32K window on an 8B model adds about 4 GB of KV cache on top of the weights, so leave
+        room for it. The rig check below works out the exact numbers for your card, model, precision and context together.
+      </p>
     </div>
   </section>
 
-  <section class="section" id="rig" style="border-top:1px solid var(--line-soft)">
+  <section id="rig">
     <div class="wrap rig-grid">
       <div>
         <p class="eyebrow">Rig check</p>
@@ -588,7 +847,7 @@
           per second and the longest context that still fits in memory.
         </p>
 
-        <div class="panel" style="margin-top:24px">
+        <div class="panel" style="margin-top:22px">
           <div class="field">
             <p class="label">Graphics card</p>
             <select id="gpu"></select>
@@ -639,8 +898,49 @@
     </div>
   </section>
 
-  <section class="section" id="glossary" style="border-top:1px solid var(--line-soft)">
-    <div class="wrap" style="max-width:900px">
+  <section class="band" id="faq">
+    <div class="wrap">
+      <p class="eyebrow">Questions</p>
+      <h2 class="h2">Answers before you buy.</h2>
+      <div class="faq">
+        <details>
+          <summary><h3>What do I actually receive?</h3><span class="plus">+</span></summary>
+          <div class="detail-body"><p>A GGUF file of your tuned weights, the exact launch flags for the settings you chose, and the brief the tuning was built from. Nothing is locked behind an account, and the file keeps working offline.</p></div>
+        </details>
+        <details>
+          <summary><h3>Do I need a graphics card?</h3><span class="plus">+</span></summary>
+          <div class="detail-body"><p>Not strictly. Every model runs on a CPU, just slowly: expect a few tokens per second on a modern desktop. A card with enough VRAM is what makes it feel instant, and the hardware guide lists which cards carry which models.</p></div>
+        </details>
+        <details>
+          <summary><h3>Which base model should I start with?</h3><span class="plus">+</span></summary>
+          <div class="detail-body"><p>An 8B model is the sensible default: it fits a 12 GB card at 4-bit and handles drafting, summarising and everyday questions. Move up to 14B or 32B if you work with code or long documents, and only go to 70B if you already have the memory for it.</p></div>
+        </details>
+        <details>
+          <summary><h3>How is a build made?</h3><span class="plus">+</span></summary>
+          <div class="detail-body"><p>Your brief becomes a fine-tune on top of the base model, then the result is quantized, tested against your examples and packaged. The download link arrives by email once it passes its checks.</p></div>
+        </details>
+        <details>
+          <summary><h3>What does uncensored actually mean?</h3><span class="plus">+</span></summary>
+          <div class="detail-body"><p>The base model ships with refusals trained in. An uncensored build tunes those out of the weights, so your instructions decide what it will and will not do. It is a tool, not a policy: you are responsible for how you use it.</p></div>
+        </details>
+        <details>
+          <summary><h3>Can I use the model commercially?</h3><span class="plus">+</span></summary>
+          <div class="detail-body"><p>Yes. The weights are yours to run, embed in a product and use for client work, subject to the base model&rsquo;s own licence. The Llama and Qwen families both allow commercial use.</p></div>
+        </details>
+        <details>
+          <summary><h3>Is my data used to train anything?</h3><span class="plus">+</span></summary>
+          <div class="detail-body"><p>No. Your brief and any examples you send are used for your build only. They are not added to a shared dataset, and they are not used to train anyone else&rsquo;s model.</p></div>
+        </details>
+        <details>
+          <summary><h3>What if it will not run on my machine?</h3><span class="plus">+</span></summary>
+          <div class="detail-body"><p>Tell us the card and the memory you have and we will rebuild it at a precision that fits. That is usually a move from FP16 to Q8 or Q4, which costs a little quality and a lot of memory.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="glossary">
+    <div class="wrap" style="max-width:860px">
       <p class="eyebrow">Glossary</p>
       <h2 class="h2">Every setting, in plain words.</h2>
       <p class="lede" style="margin-top:14px;max-width:34rem">
@@ -652,13 +952,29 @@
   </section>
 </main>
 
+  <section style="padding-bottom:0">
+    <div class="wrap">
+      <div class="cta-band reveal">
+        <p class="eyebrow">Not sure which base?</p>
+        <h2 class="h2" style="margin-top:14px">Tell us the job and we will pick the architecture with you.</h2>
+        <p class="lede" style="margin-top:14px;max-width:38rem">
+          Send the machine you have and the work you do. If a smaller model will do the job, we will say so.
+        </p>
+        <div class="hero-actions" style="margin-top:26px">
+          <a class="btn btn-solid" href="#how">Read the guide</a>
+          <a class="btn btn-line" href="#gpus">Check the hardware</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div>
-      <div class="brand">
+      <a class="brand" href="#top">
         <span class="brand-mark"><i></i></span>
         <span class="brand-name">Weightwright</span>
-      </div>
+      </a>
       <p class="lede" style="margin-top:20px;max-width:22rem">
         Bespoke local models, tuned to your taste and packaged for the hardware you already own. Weights ship to you,
         nothing leaves your machine.
@@ -671,11 +987,14 @@
           <li><a href="#models">Base models</a></li>
           <li><a href="#build">Build brief</a></li>
           <li><a href="#process">How it works</a></li>
+          <li><a href="#faq">Questions</a></li>
         </ul>
       </div>
       <div>
         <p class="label">Reference</p>
         <ul>
+          <li><a href="#how">How to use</a></li>
+          <li><a href="#train">Train your own</a></li>
           <li><a href="#gpus">GPU and VRAM guide</a></li>
           <li><a href="#rig">Rig check</a></li>
           <li><a href="#glossary">Glossary</a></li>
@@ -684,7 +1003,7 @@
     </div>
     <div style="text-align:right">
       <p class="label">Status</p>
-      <p class="online"><i></i>Workshop online</p>
+      <p class="status"><i></i>Workshop open</p>
       <p class="note">Orders ship as signed download links.</p>
     </div>
   </div>
@@ -699,21 +1018,21 @@
   "use strict";
 
   var MODELS = [
-    { key:"llama-3-2-3b", name:"Llama 3.2 3B", params:3.21, layers:28, kv:112, arch:"Llama 3.2", role:"Edge", base:39, ctxAdd:29,
+    { key:"llama-3-2-3b", name:"Llama 3.2 3B", params:3.21, layers:28, kv:112, arch:"Llama 3.2", role:"Edge", base:39, ctxAdd:29, kind:"rise", tint:"#9db4e0",
       blurb:"Small enough for a laptop or a mini PC. Fast drafts, autocomplete and on-device assistants where nothing can leave the machine." },
-    { key:"llama-3-1-8b", name:"Llama 3.1 8B", params:8.03, layers:32, kv:128, arch:"Llama 3.1", role:"General", base:59, ctxAdd:29,
+    { key:"llama-3-1-8b", name:"Llama 3.1 8B", params:8.03, layers:32, kv:128, arch:"Llama 3.1", role:"General", base:59, ctxAdd:29, kind:"wipe", tint:"#a9a2e0",
       blurb:"The all-rounder. Drafting, summarising and everyday questions, with enough context to hold a whole document at once." },
-    { key:"deepseek-r1-distill-8b", name:"DeepSeek R1 Distill 8B", params:8.03, layers:32, kv:128, arch:"Llama 3.1", role:"Reasoning", base:69, ctxAdd:29,
+    { key:"deepseek-r1-distill-8b", name:"DeepSeek R1 Distill 8B", params:8.03, layers:32, kv:128, arch:"Llama 3.1", role:"Reasoning", base:69, ctxAdd:29, kind:"iris", tint:"#8fb8d4",
       blurb:"Thinks before it answers. Best for maths, debugging and multi-step problems where a fast wrong answer costs more than a slow right one." },
-    { key:"mistral-nemo-12b", name:"Mistral NeMo 12B", params:12.2, layers:40, kv:160, arch:"Mistral NeMo", role:"Multilingual", base:89, ctxAdd:29,
+    { key:"mistral-nemo-12b", name:"Mistral NeMo 12B", params:12.2, layers:40, kv:160, arch:"Mistral NeMo", role:"Multilingual", base:89, ctxAdd:29, kind:"split", tint:"#9fd0c4",
       blurb:"Built for languages and long inputs. Steady across European languages and reliable on long documents at the full 128K context." },
-    { key:"qwen-2-5-14b", name:"Qwen 2.5 14B", params:14.7, layers:48, kv:192, arch:"Qwen 2.5", role:"Code", base:99, ctxAdd:29,
+    { key:"qwen-2-5-14b", name:"Qwen 2.5 14B", params:14.7, layers:48, kv:192, arch:"Qwen 2.5", role:"Code", base:99, ctxAdd:29, kind:"sweep", tint:"#b0a6e6",
       blurb:"The strongest small base for code. Reads and writes across languages, follows tight formatting instructions, and still fits one 16 GB card at 4-bit." },
-    { key:"gemma-2-27b", name:"Gemma 2 27B", params:27.2, layers:46, kv:368, arch:"Gemma 2", role:"Writing", base:179, ctxAdd:49,
+    { key:"gemma-2-27b", name:"Gemma 2 27B", params:27.2, layers:46, kv:368, arch:"Gemma 2", role:"Writing", base:179, ctxAdd:49, kind:"curtain", tint:"#a8bce8",
       blurb:"Clean, calm prose and careful instruction following. A good base for editing, documentation and anything customer facing." },
-    { key:"qwen-2-5-32b", name:"Qwen 2.5 32B", params:32.8, layers:64, kv:256, arch:"Qwen 2.5", role:"Code", base:199, ctxAdd:49,
+    { key:"qwen-2-5-32b", name:"Qwen 2.5 32B", params:32.8, layers:64, kv:256, arch:"Qwen 2.5", role:"Code", base:199, ctxAdd:49, kind:"zoom", tint:"#8fb0c9",
       blurb:"The step up for repositories and long files. Noticeably better at architecture questions than the 14B, and still fits a 24 GB card at 4-bit." },
-    { key:"llama-3-3-70b", name:"Llama 3.3 70B", params:70.6, layers:80, kv:320, arch:"Llama 3.3", role:"Frontier", base:449, ctxAdd:79,
+    { key:"llama-3-3-70b", name:"Llama 3.3 70B", params:70.6, layers:80, kv:320, arch:"Llama 3.3", role:"Frontier", base:449, ctxAdd:79, kind:"fade", tint:"#b3b0c4",
       blurb:"The closest a local model gets to frontier quality. It needs serious memory, so we tune it to the exact card you own." }
   ];
 
@@ -809,35 +1128,46 @@
     return Math.round(m.base*p.mult + ctxAdd + ce.add);
   }
 
-  /* hero tiles */
-  var tilesRoot=document.getElementById("tiles");
-  var statusEl=document.getElementById("status");
-  var statusText=document.getElementById("statusText");
-  var COLS=16, ROWS=12, tiles=[];
-  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  for(var i=0;i<COLS*ROWS;i++){ var t=el("div","tile"); t.dataset.i=i; tilesRoot.appendChild(t); tiles.push(t); }
-  function setStatus(txt,on){ statusText.textContent=txt; statusEl.classList.toggle("on",!!on); }
-  function cell(i){ return "Cell "+String(i%COLS).padStart(2,"0")+"\u00B7"+String(Math.floor(i/COLS)).padStart(2,"0")+" \u00B7 tuning"; }
-  var lastAuto=null;
-  function cycle(){
-    if(reduce) return;
-    if(lastAuto) lastAuto.classList.remove("up");
-    var pick=tiles[Math.floor(Math.random()*tiles.length)];
-    pick.classList.add("up"); lastAuto=pick; setStatus(cell(Number(pick.dataset.i)),true);
-    window.setTimeout(function(){ if(pick===lastAuto) setStatus("Standby",false); },2400);
-  }
-  if(!reduce){ window.setInterval(cycle,2600); window.setTimeout(cycle,900); }
-  tiles.forEach(function(tile){
-    tile.addEventListener("pointerenter",function(){ if(reduce) return; tile.classList.add("up"); setStatus(cell(Number(tile.dataset.i)),true); });
-    tile.addEventListener("pointerleave",function(){ if(tile===lastAuto) return; tile.classList.remove("up"); setStatus("Standby",false); });
-  });
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* model grid */
+  /* header + reveal */
+  var header=document.getElementById("siteHeader");
+  function onScroll(){ header.classList.toggle("scrolled", window.scrollY > 8); }
+  window.addEventListener("scroll", onScroll, {passive:true}); onScroll();
+
+  if("IntersectionObserver" in window && !reduce){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, {rootMargin:"-60px 0px"});
+    document.querySelectorAll(".reveal").forEach(function(n){ io.observe(n); });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function(n){ n.classList.add("in"); });
+  }
+
+  /* launch overlay: one transition per model */
+  function launch(m, after){
+    if(reduce){ after(); return; }
+    var ov=el("div","launch "+m.kind);
+    ov.style.setProperty("--tint", m.tint);
+    var panel = m.kind==="split"
+      ? '<div class="launch-panel half top"></div><div class="launch-panel half bottom"></div>'
+      : '<div class="launch-panel"></div>';
+    ov.innerHTML = panel + '<div class="launch-label"><span>Opening</span><strong>'+m.name+'</strong></div>';
+    document.body.appendChild(ov);
+    window.requestAnimationFrame(function(){ window.requestAnimationFrame(function(){ ov.classList.add("play"); }); });
+    window.setTimeout(function(){
+      ov.classList.add("out");
+      window.setTimeout(function(){ ov.remove(); after(); }, 220);
+    }, 500);
+  }
+
+  /* model cards */
   var grid=document.getElementById("modelGrid");
   MODELS.forEach(function(m){
-    var card=el("article","card");
+    var card=el("button","card");
+    card.type="button";
     var top=el("div","card-top");
-    top.appendChild(el("span","pill",m.role));
+    top.appendChild(el("span","kicker",m.role));
     top.appendChild(el("span","mono",""+m.params+"B"));
     card.appendChild(top);
     card.appendChild(el("h3",null,m.name));
@@ -856,15 +1186,16 @@
     var from=el("span","from");
     from.innerHTML="from <b>"+money(m.base)+"</b>";
     foot.appendChild(from);
-    var go=el("button","go","Configure \u2192");
-    go.type="button";
-    go.addEventListener("click",function(){
-      state.model=m.key; state.precision="Q4_K_M"; state.context="32K"; state.censor="Standard";
-      render();
-      document.getElementById("build").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
-    });
-    foot.appendChild(go);
+    foot.appendChild(el("span","go","Configure \u2192"));
     card.appendChild(foot);
+
+    card.addEventListener("click", function(){
+      launch(m, function(){
+        state.model=m.key; state.precision="Q4_K_M"; state.context="32K"; state.censor="Standard";
+        render();
+        document.getElementById("build").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+      });
+    });
     grid.appendChild(card);
   });
 
@@ -1008,11 +1339,11 @@
       });
     });
     var tr=el("tr");
-    tr.appendChild(el("td",null,g.name));
+    tr.appendChild(el("td","name",g.name));
     tr.appendChild(el("td",null,g.vram>0?g.vram+" GB":"\u2014"));
     tr.appendChild(el("td",null,g.bw>0?g.bw+" GB/s":"system RAM"));
     var td=el("td");
-    if(best){ td.appendChild(el("span",null,best.name)); td.appendChild(el("span","pill"," "+best.precision)); }
+    if(best){ td.appendChild(el("span",null,best.name+" \u00B7 ")); td.appendChild(el("span","role",best.precision)); }
     else { td.textContent="Small models only"; }
     tr.appendChild(td);
     var speed = best && g.bw>0 ? Math.round((g.bw/best.weights)*0.62)+" tok/s" : "\u2014";
@@ -1112,7 +1443,7 @@
     var s=el("summary");
     var left=el("div");
     left.appendChild(el("h3",null,entry.term));
-    left.appendChild(el("p",null,entry.short));
+    left.appendChild(el("p","note",entry.short));
     s.appendChild(left);
     s.appendChild(el("span","plus","+"));
     d.appendChild(s);
@@ -1123,6 +1454,19 @@
     glossaryRoot.appendChild(d);
   });
 
+  /* use-case cards open the brief through the same transition */
+  document.querySelectorAll("[data-pick]").forEach(function(node){
+    node.addEventListener("click", function(e){
+      e.preventDefault();
+      var picked=byKey(node.getAttribute("data-pick"));
+      launch(picked, function(){
+        state.model=picked.key; state.precision="Q4_K_M"; state.context="32K"; state.censor="Standard";
+        render();
+        document.getElementById("build").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+      });
+    });
+  });
+
   document.getElementById("year").textContent=String(new Date().getFullYear());
   render();
   renderBuilds();
@@ -1131,4 +1475,3 @@
 </script>
 </body>
 </html>
-
