@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Weightwright — bespoke local AI models</title>
+<meta name="description" content="Bespoke local AI models, tuned to your taste. Pick a base architecture, write your brief, and we tune the weights and ship them to your machine." />
+<style>
+  :root{
+    --bg:#08080c;
+    --card:rgba(255,255,255,.028);
+    --card-hi:rgba(255,255,255,.05);
+    --line:rgba(255,255,255,.08);
+    --line-soft:rgba(255,255,255,.05);
+    --ink:#e9e7f0;
+    --ink-dim:#c3c0d0;
+    --muted:#8f8ca0;
+    --primary:#5b6cff;
+    --primary-hi:#7280ff;
+    --accent:#a78bfa;
+    --signal:#34d399;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --r:16px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--sans);font-size:16px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(58% 42% at 50% -8%, rgba(91,108,255,.22), transparent 72%),
+      radial-gradient(46% 38% at 92% 4%, rgba(167,139,250,.16), transparent 72%),
+      radial-gradient(52% 40% at 4% 22%, rgba(34,211,238,.08), transparent 72%);
+  }
+  h1,h2,h3,p,dl,dd,dt,figure{margin:0}
+  h1,h2,h3{letter-spacing:-.02em}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  ::selection{background:rgba(91,108,255,.4);color:#fff}
+  .wrap{width:100%;max-width:1240px;margin:0 auto;padding:0 20px}
+  @media(min-width:640px){.wrap{padding:0 32px}}
+  .eyebrow{font-size:13px;font-weight:500;color:var(--primary)}
+  .lede{color:var(--muted);font-size:15px;line-height:1.7}
+  .label{font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .mono{font-family:var(--mono)}
+
+  /* header */
+  .site-header{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line-soft);background:rgba(8,8,12,.72);backdrop-filter:blur(16px)}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;gap:24px;height:64px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-mark{
+    width:32px;height:32px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--primary),var(--accent));
+    box-shadow:0 0 22px -4px rgba(91,108,255,.9);
+  }
+  .brand-mark i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.95);display:block}
+  .brand-name{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .nav{display:none;gap:4px}
+  @media(min-width:860px){.nav{display:flex}}
+  .nav a{padding:8px 14px;border-radius:999px;font-size:13.5px;color:var(--muted);transition:color .2s,background .2s}
+  .nav a:hover{color:var(--ink);background:rgba(255,255,255,.045)}
+  .builds-btn{
+    display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;
+    border:1px solid var(--line);border-radius:999px;background:var(--card);
+    font-size:13px;font-weight:500;transition:border-color .2s;
+  }
+  .builds-btn:hover{border-color:rgba(91,108,255,.5)}
+  .count{
+    display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+    background:var(--primary);color:#fff;font-size:11px;font-weight:600;line-height:1;
+  }
+
+  /* hero */
+  .hero{
+    position:relative;overflow:hidden;isolation:isolate;
+    min-height:min(860px,86vh);
+    display:flex;flex-direction:column;justify-content:space-between;
+    padding:clamp(88px,8vw,112px) clamp(20px,5vw,72px) clamp(48px,6vw,80px);
+    container-type:inline-size;
+  }
+  .tiles{
+    position:absolute;inset:-25%;z-index:-2;
+    display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(12,1fr);
+    gap:3px;transform-style:preserve-3d;
+    transform:perspective(1400px) rotateX(58deg) rotateZ(46deg) scale(1.4);
+    transform-origin:center;
+  }
+  .tile{
+    background:#15151f;border-radius:4px;box-shadow:inset 0 0 0 1px #0a0a10;
+    transition:transform .65s cubic-bezier(.2,.7,.2,1),background .65s,box-shadow .65s;
+    will-change:transform;
+  }
+  .tile.up{
+    transform:translateZ(34px);background:#1b2138;
+    box-shadow:inset 0 0 0 1px rgba(91,108,255,.85),0 0 34px rgba(91,108,255,.4);
+  }
+  .hero::after{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(78% 62% at 50% 42%, transparent 38%, var(--bg) 100%);
+  }
+  .hero-copy{position:relative;z-index:1;display:flex;flex:1;flex-direction:column;justify-content:space-between;gap:40px}
+  .hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 11px;
+    border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.045);
+    font-size:12.5px;font-weight:500;
+  }
+  .badge i{width:6px;height:6px;border-radius:50%;background:var(--primary);box-shadow:0 0 10px var(--primary);display:block}
+  .tagline{font-size:15px;margin-top:16px;max-width:30ch;color:#a8a6b4}
+  .status{display:flex;align-items:center;gap:8px;margin-top:18px;font-family:var(--mono);font-size:11px;color:#83808f}
+  .status i{width:6px;height:6px;border-radius:50%;background:rgba(131,128,143,.5);display:block;transition:background .3s,box-shadow .3s}
+  .status.on{color:#d9d7e2}
+  .status.on i{background:var(--primary);box-shadow:0 0 12px var(--primary)}
+  .specs{display:none;gap:max(20px,2.4vw)}
+  @media(min-width:760px){.specs{display:flex}}
+  .specs>div{padding-left:16px;border-left:1px solid rgba(255,255,255,.1)}
+  .specs dt{font-size:11px;color:#8b889a}
+  .specs dd{margin-top:9px;font-size:14px;font-weight:500;color:#e6e4ee}
+  .hero-bottom{display:flex;flex-direction:column;align-items:center;gap:clamp(22px,2.2vw,32px);text-align:center}
+  .hero-title{
+    display:flex;flex-direction:column;align-items:center;
+    font-size:9.5cqw;font-weight:500;line-height:.92;letter-spacing:-.045em;white-space:nowrap;color:#f8f7fc;
+  }
+  .cta{
+    display:inline-flex;align-items:center;justify-content:center;height:54px;padding:0 30px;
+    border-radius:999px;background:var(--primary);color:#fff;white-space:nowrap;
+    font-size:15px;font-weight:600;letter-spacing:-.01em;
+    box-shadow:0 10px 40px -12px rgba(91,108,255,.9);
+    transition:background .25s,transform .25s;
+  }
+  .cta:hover{background:var(--primary-hi);transform:translateY(-1px)}
+  .cta:focus-visible{outline:3px solid rgba(91,108,255,.7);outline-offset:3px}
+  @container (max-width:760px){
+    .hero-title{font-size:11cqw}
+    .hero{padding-bottom:14vw}
+    .tagline{font-size:13.5px;max-width:32ch}
+    .cta{height:50px;font-size:14px;padding:0 24px}
+  }
+
+  /* sections */
+  .section{padding:80px 0}
+  @media(min-width:860px){.section{padding:104px 0}}
+  .section-head{display:flex;flex-direction:column;gap:24px}
+  @media(min-width:860px){.section-head{flex-direction:row;align-items:flex-end;justify-content:space-between}}
+  .h2{font-size:clamp(30px,4.4vw,46px);font-weight:500;line-height:1.02;letter-spacing:-.035em;margin-top:12px;max-width:24ch}
+
+  /* cards grid */
+  .grid{display:grid;gap:16px;margin-top:44px}
+  @media(min-width:680px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .card{
+    display:flex;flex-direction:column;padding:24px;border-radius:var(--r);
+    border:1px solid var(--line);background:var(--card);
+    transition:transform .3s,border-color .3s,background .3s,box-shadow .3s;
+  }
+  .card:hover{
+    transform:translateY(-2px);border-color:rgba(91,108,255,.4);background:var(--card-hi);
+    box-shadow:0 24px 60px -30px rgba(91,108,255,.8);
+  }
+  .card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .pill{
+    display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(255,255,255,.03);
+    font-size:11.5px;color:var(--muted);
+  }
+  .card h3{margin-top:20px;font-size:19px;font-weight:600;letter-spacing:-.015em}
+  .card p{margin-top:8px;font-size:13.5px;line-height:1.65;color:var(--muted)}
+  .card dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)}
+  .card dt{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+  .card dd{margin-top:4px;font-size:12.5px;font-weight:500;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:22px}
+  .from{font-size:13.5px;color:var(--muted)}
+  .from b{color:var(--ink);font-weight:600}
+  .go{
+    display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:999px;
+    border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--ink-dim);
+    transition:border-color .25s,color .25s;
+  }
+  .card:hover .go{border-color:rgba(91,108,255,.5);color:var(--ink)}
+
+  /* panels */
+  .panel{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:24px}
+  @media(min-width:640px){.panel{padding:28px}}
+  .brief{display:grid;gap:32px}
+  @media(min-width:980px){.brief{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px}}
+  .field{margin-top:22px}
+  .field:first-child{margin-top:0}
+  .choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .choice{
+    height:36px;padding:0 16px;border:1px solid var(--line);border-radius:999px;
+    font-size:12.5px;font-weight:500;color:var(--ink-dim);
+    transition:border-color .2s,color .2s,background .2s;
+  }
+  .choice:hover{border-color:rgba(255,255,255,.3);color:var(--ink)}
+  .choice[aria-pressed="true"]{
+    background:var(--primary);border-color:var(--primary);color:#fff;
+    box-shadow:0 6px 22px -10px rgba(91,108,255,1);
+  }
+  .choice:focus-visible{outline:3px solid rgba(91,108,255,.7);outline-offset:2px}
+  .slider-head{display:flex;align-items:baseline;justify-content:space-between}
+  .slider-value{font-size:13px;font-weight:500}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:3px;margin-top:14px;background:rgba(255,255,255,.12);border-radius:999px;cursor:pointer}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 4px rgba(91,108,255,.18)}
+  input[type="range"]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:var(--primary)}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  textarea,input[type="number"],select{
+    width:100%;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+    background:rgba(0,0,0,.25);color:var(--ink);font-family:var(--sans);font-size:13.5px;outline:none;
+    transition:border-color .2s;
+  }
+  select{height:42px;appearance:none}
+  textarea{resize:vertical;min-height:64px}
+  textarea:focus,input[type="number"]:focus,select:focus{border-color:var(--primary)}
+  textarea::placeholder{color:#6b6879}
+  .readouts{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line-soft)}
+  @media(min-width:640px){.readouts{grid-template-columns:repeat(4,1fr)}}
+  .readout span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+  .readout b{display:block;margin-top:4px;font-size:13px;font-weight:500;color:var(--ink-dim)}
+  .total-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding-top:22px;border-top:1px solid var(--line-soft)}
+  .total-value{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:2px}
+  .btn-primary{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 26px;
+    border-radius:999px;background:var(--primary);color:#fff;font-size:14px;font-weight:600;
+    transition:background .25s;
+  }
+  .btn-primary:hover{background:var(--primary-hi)}
+  .note{margin-top:12px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+
+  .build-list{margin-top:22px;border-top:1px solid var(--line-soft)}
+  .build-item{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
+  .build-item strong{font-size:13px;font-weight:600}
+  .build-item p{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .build-item .price{font-family:var(--mono);font-size:13px;text-align:right}
+  .build-item button{margin-top:4px;font-size:11.5px;color:var(--muted)}
+  .build-item button:hover{color:#f87171}
+  .build-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;font-size:13px}
+  .build-total span:last-child{font-size:17px;font-weight:600}
+
+  /* process */
+  .process{border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.012)}
+  .process-grid{display:grid;gap:40px}
+  @media(min-width:900px){.process-grid{grid-template-columns:1fr 1fr;align-items:center;gap:56px}}
+  .steps{list-style:none;padding:0;margin:36px 0 0;display:grid;gap:10px}
+  .steps li{display:flex;gap:14px;padding:14px 16px;border-radius:14px;border:1px solid transparent;transition:border-color .25s,background .25s}
+  .steps li:hover{border-color:var(--line);background:rgba(255,255,255,.025)}
+  .steps .n{
+    flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    border:1px solid var(--line);background:rgba(255,255,255,.03);
+    font-family:var(--mono);font-size:11px;color:var(--primary);
+  }
+  .steps h3{font-size:15px;font-weight:600}
+  .steps p{margin-top:6px;max-width:42ch;font-size:13.5px;line-height:1.65;color:var(--muted)}
+  .chassis{position:relative;aspect-ratio:4/3;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:#101014}
+  .chassis img{width:100%;height:100%;object-fit:cover;display:block}
+  .chassis::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,8,12,.85),transparent 60%)}
+  .chassis span{
+    position:absolute;left:20px;bottom:18px;z-index:1;
+    padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(0,0,0,.4);backdrop-filter:blur(6px);
+    font-size:11.5px;color:rgba(255,255,255,.8);
+  }
+
+  /* tables */
+  .table-wrap{margin-top:28px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+  .scroll{overflow-x:auto}
+  table{width:100%;min-width:700px;border-collapse:collapse;text-align:left}
+  thead th{
+    padding:14px 20px;border-bottom:1px solid var(--line);
+    font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+  }
+  tbody td{padding:14px 20px;border-bottom:1px solid var(--line-soft);font-size:13px;color:var(--ink-dim)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  td .name{font-size:14px;font-weight:500;color:var(--ink)}
+  td .role{font-size:11.5px;color:var(--muted);margin-left:8px}
+
+  /* rig */
+  .rig-grid{display:grid;gap:32px}
+  @media(min-width:980px){.rig-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px}}
+  .result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .speed{
+    margin-top:8px;font-size:60px;font-weight:600;line-height:1;letter-spacing:-.04em;
+    background:linear-gradient(135deg,#fff,rgba(255,255,255,.45));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .speed small{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-left:8px;-webkit-text-fill-color:var(--muted)}
+  .verdict{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:11.5px;font-weight:500;white-space:nowrap}
+  .verdict.fits{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1);color:#6ee7b7}
+  .verdict.partial{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1);color:#fcd34d}
+  .verdict.too-large{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1);color:#fca5a5}
+  .recs{margin-top:22px;padding-top:20px;border-top:1px solid var(--line-soft)}
+  .recs ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+  .recs li{display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--ink-dim)}
+  .recs li span:last-child{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+
+  /* glossary */
+  .glossary{margin-top:32px;display:grid;gap:10px}
+  details{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:0 20px;transition:border-color .25s,background .25s}
+  details[open]{border-color:rgba(91,108,255,.32);background:var(--card-hi)}
+  summary{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:18px 0;cursor:pointer;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary h3{font-size:15px;font-weight:600}
+  summary p{margin-top:4px;font-size:13.5px;color:var(--muted)}
+  summary .plus{font-size:18px;line-height:1;color:var(--muted);transition:transform .3s}
+  details[open] summary .plus{transform:rotate(45deg)}
+  .detail-body{padding:0 24px 22px 0;max-width:72ch}
+  .detail-body p{font-size:14px;line-height:1.7;color:var(--ink-dim)}
+  .detail-body .more{margin-top:12px;border:1px solid var(--line-soft);border-radius:12px;background:rgba(0,0,0,.25);padding:12px 16px;font-size:12.5px;color:var(--muted)}
+
+  /* footer */
+  .site-footer{border-top:1px solid var(--line-soft)}
+  .footer-grid{display:grid;gap:36px;padding:56px 0}
+  @media(min-width:860px){.footer-grid{grid-template-columns:1.2fr 1fr 1fr}}
+  .footer-links{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+  .footer-links ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px;font-size:14px}
+  .footer-links a{color:var(--ink-dim);transition:color .2s}
+  .footer-links a:hover{color:var(--ink)}
+  .footer-bottom{border-top:1px solid var(--line-soft);padding:20px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+  .online{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-dim);margin-top:16px}
+  @media(min-width:860px){.online{justify-content:flex-end}}
+  .online i{width:6px;height:6px;border-radius:50%;background:var(--signal);box-shadow:0 0 10px 2px rgba(52,211,153,.6);display:block}
+
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .tile,.cta,.card,.go{transition:none}
+    .tile.up{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark"><i></i></span>
+      <span class="brand-name">Weightwright</span>
+    </a>
+    <nav class="nav">
+      <a href="#models">Models</a>
+      <a href="#build">Build brief</a>
+      <a href="#gpus">Hardware</a>
+      <a href="#rig">Rig check</a>
+      <a href="#glossary">Glossary</a>
+    </nav>
+    <a class="builds-btn" href="#build">
+      Your builds
+      <span class="count" id="manifestCount">0</span>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="tiles" id="tiles" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <div class="hero-top">
+        <div>
+          <span class="badge"><i></i>Weightwright</span>
+          <p class="tagline">A local model tuned to your taste, then shipped as weights. Nothing leaves your machine.</p>
+          <p class="status" id="status"><i></i><span id="statusText">Standby</span></p>
+        </div>
+        <dl class="specs">
+          <div><dt>Precision</dt><dd>Q4 &middot; Q8 &middot; FP16</dd></div>
+          <div><dt>Context</dt><dd>32K &ndash; 128K</dd></div>
+          <div><dt>Runtime</dt><dd>llama.cpp</dd></div>
+        </dl>
+      </div>
+      <div class="hero-bottom">
+        <h1 class="hero-title"><span>Built to order.</span><span>Tuned to you.</span></h1>
+        <a class="cta" href="#models">Start your build</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="models">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Base models</p>
+          <h2 class="h2">Start with a base.<br />We tune the rest.</h2>
+        </div>
+        <p class="lede" style="max-width:24rem">
+          Each entry is a starting architecture, not a finished file. Tell us the job and the tone, and we fine-tune the
+          weights to your taste before anything ships.
+        </p>
+      </div>
+      <div class="grid" id="modelGrid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="build" style="border-top:1px solid var(--line-soft)">
+    <div class="wrap brief">
+      <div>
+        <p class="eyebrow">Your build brief</p>
+        <h2 class="h2" id="briefTitle">Llama 3.1 8B</h2>
+        <p class="lede" id="briefBlurb" style="margin-top:14px;max-width:34rem"></p>
+        <p class="note" style="max-width:34rem">
+          A starting architecture, not a preset. Everything on the right is the brief we tune it to, by hand, before it
+          ships.
+        </p>
+        <div class="readouts" id="briefReadouts"></div>
+
+        <div class="build-list" id="buildList"></div>
+        <div class="build-total" id="buildTotal" hidden>
+          <span>Builds in your list</span>
+          <span id="buildTotalValue">$0</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="field">
+          <p class="label">Base architecture</p>
+          <div class="choices" id="modelChoices"></div>
+        </div>
+        <div class="field">
+          <p class="label">Precision</p>
+          <div class="choices" id="precisionChoices"></div>
+          <p class="hint" id="precisionHint"></p>
+        </div>
+        <div class="field">
+          <p class="label">Context window</p>
+          <div class="choices" id="contextChoices"></div>
+        </div>
+        <div class="field">
+          <p class="label">Guardrails</p>
+          <div class="choices" id="censorChoices"></div>
+          <p class="hint" id="censorHint"></p>
+        </div>
+
+        <div class="field" style="margin-top:28px;padding-top:24px;border-top:1px solid var(--line-soft)">
+          <p class="label">Fine settings</p>
+
+          <div class="field" style="margin-top:18px">
+            <div class="slider-head"><span class="label">GPU offload</span><span class="slider-value" id="offloadValue">100%</span></div>
+            <input type="range" id="offload" min="0" max="100" step="5" value="100" />
+            <p class="hint">Share of layers kept on the graphics card.</p>
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="label">Temperature</span><span class="slider-value" id="temperatureValue">0.70</span></div>
+            <input type="range" id="temperature" min="0" max="2" step="0.05" value="0.7" />
+            <p class="hint">Low is focused and repeatable, high is adventurous.</p>
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="label">Top-p</span><span class="slider-value" id="topPValue">0.90</span></div>
+            <input type="range" id="topP" min="0.1" max="1" step="0.01" value="0.9" />
+            <p class="hint">How wide a net it casts for the next token.</p>
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="label">Repeat penalty</span><span class="slider-value" id="repeatValue">1.10</span></div>
+            <input type="range" id="repeat" min="1" max="1.5" step="0.01" value="1.1" />
+            <p class="hint">Higher discourages looping.</p>
+          </div>
+
+          <div class="field">
+            <p class="label">How should it write</p>
+            <textarea id="persona" maxlength="240" placeholder="You are the assistant for a small architecture studio. Be brief and concrete."></textarea>
+          </div>
+
+          <div class="field">
+            <p class="label">What should it know</p>
+            <textarea id="notes" maxlength="240" placeholder="Your domain, your vocabulary, the languages you work in."></textarea>
+          </div>
+        </div>
+
+        <div class="total-bar">
+          <div>
+            <span class="label">Build total</span>
+            <div class="total-value" id="buildPrice">&mdash;</div>
+          </div>
+          <button class="btn-primary" id="addBuild" type="button">Add to your builds</button>
+        </div>
+        <p class="note" id="addNote">Your brief is saved with the build so the workshop tunes to it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section process" id="process">
+    <div class="wrap process-grid">
+      <div class="chassis">
+        <img
+          src="https://media.base44.com/images/public/6b220663854953bda4230ba5/5605d0f79d097228c771c6e1f3f6d868_generated_4932f69e.png"
+          alt="A machined model chassis with a smoked glass window revealing stacked compute plates" />
+        <span>Chassis &middot; revision 04</span>
+      </div>
+      <div>
+        <p class="eyebrow">The workshop</p>
+        <h2 class="h2">Three steps to a model that is yours.</h2>
+        <ol class="steps">
+          <li>
+            <span class="n">01</span>
+            <div>
+              <h3>Tell us the job</h3>
+              <p>Describe how it should write, what it has to know and the machine it has to run on. A base architecture is only the starting point.</p>
+            </div>
+          </li>
+          <li>
+            <span class="n">02</span>
+            <div>
+              <h3>We tune the weights</h3>
+              <p>Your brief becomes a fine-tune: tone, vocabulary, examples, then precision, context, guardrails and runtime set to your hardware.</p>
+            </div>
+          </li>
+          <li>
+            <span class="n">03</span>
+            <div>
+              <h3>Run it offline</h3>
+              <p>You get the finished weights as a signed download, with the exact launch flags for your settings.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="gpus">
+    <div class="wrap">
+      <p class="eyebrow">Hardware guide</p>
+      <h2 class="h2">Which card carries which model.</h2>
+      <p class="lede" style="margin-top:14px;max-width:42rem">
+        Weights have to sit in VRAM to run fast. These are the sizes each model needs at each precision, with a small
+        working overhead included, and the cards that hold them comfortably.
+      </p>
+
+      <div class="table-wrap">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Q4_K_M</th>
+                <th>Q8_0</th>
+                <th>FP16</th>
+                <th>Comfortable on</th>
+              </tr>
+            </thead>
+            <tbody id="modelTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 class="h2" style="font-size:clamp(24px,3vw,32px);margin-top:56px">Common cards, and what they run well</h2>
+      <p class="lede" style="margin-top:10px;max-width:42rem">
+        The best build that fits entirely in VRAM, with a rough decode speed at that size.
+      </p>
+
+      <div class="table-wrap">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Card</th>
+                <th>VRAM</th>
+                <th>Bandwidth</th>
+                <th>Best full-VRAM build</th>
+                <th>Est. speed</th>
+              </tr>
+            </thead>
+            <tbody id="gpuTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:24px">
+        <p class="lede">
+          Context costs memory too. A 32K window on an 8B model adds about 4 GB of KV cache on top of the weights, so
+          leave room for it. The rig check below works out the exact numbers for your card, model, precision and context
+          together.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rig" style="border-top:1px solid var(--line-soft)">
+    <div class="wrap rig-grid">
+      <div>
+        <p class="eyebrow">Rig check</p>
+        <h2 class="h2">What will it run at?</h2>
+        <p class="lede" style="margin-top:14px;max-width:30rem">
+          Generation speed is limited by memory bandwidth, not compute. Tell us your hardware and we will estimate tokens
+          per second and the longest context that still fits in memory.
+        </p>
+
+        <div class="panel" style="margin-top:24px">
+          <div class="field">
+            <p class="label">Graphics card</p>
+            <select id="gpu"></select>
+          </div>
+          <div class="field" id="customGpuFields" hidden>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div><p class="label">VRAM (GB)</p><input type="number" id="customVram" value="24" min="0" max="256" /></div>
+              <div><p class="label">Bandwidth (GB/s)</p><input type="number" id="customBw" value="1000" min="0" max="4000" /></div>
+            </div>
+          </div>
+          <div class="field">
+            <p class="label">System RAM (GB)</p>
+            <input type="number" id="ram" value="32" min="4" max="512" />
+          </div>
+          <div class="field">
+            <p class="label">Model</p>
+            <select id="rigModel"></select>
+          </div>
+          <div class="field">
+            <p class="label">Precision</p>
+            <select id="rigPrecision"></select>
+          </div>
+          <div class="field">
+            <p class="label">Context window</p>
+            <div class="choices" id="rigContext"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="result-head">
+          <div>
+            <span class="label">Estimated speed</span>
+            <div class="speed"><span id="rigSpeed">0</span><small>tok/s</small></div>
+          </div>
+          <span class="verdict fits" id="rigVerdict">Fits fully in VRAM</span>
+        </div>
+        <div class="readouts" id="rigReadouts"></div>
+        <p class="note">
+          These are estimates. Real numbers move with your driver, the runtime version, batch size and how full the
+          context is. Reading speed is about 6 to 8 tokens per second, so anything above 30 feels instant.
+        </p>
+        <div class="recs">
+          <p class="label">What this rig can carry</p>
+          <ul id="rigRecs"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="glossary" style="border-top:1px solid var(--line-soft)">
+    <div class="wrap" style="max-width:900px">
+      <p class="eyebrow">Glossary</p>
+      <h2 class="h2">Every setting, in plain words.</h2>
+      <p class="lede" style="margin-top:14px;max-width:34rem">
+        No jargon without a translation. Each term below gets a one-line meaning and the version you would say out loud
+        to a friend.
+      </p>
+      <div class="glossary" id="glossaryList"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <div class="brand">
+        <span class="brand-mark"><i></i></span>
+        <span class="brand-name">Weightwright</span>
+      </div>
+      <p class="lede" style="margin-top:20px;max-width:22rem">
+        Bespoke local models, tuned to your taste and packaged for the hardware you already own. Weights ship to you,
+        nothing leaves your machine.
+      </p>
+    </div>
+    <div class="footer-links">
+      <div>
+        <p class="label">Shop</p>
+        <ul>
+          <li><a href="#models">Base models</a></li>
+          <li><a href="#build">Build brief</a></li>
+          <li><a href="#process">How it works</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="label">Reference</p>
+        <ul>
+          <li><a href="#gpus">GPU and VRAM guide</a></li>
+          <li><a href="#rig">Rig check</a></li>
+          <li><a href="#glossary">Glossary</a></li>
+        </ul>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <p class="label">Status</p>
+      <p class="online"><i></i>Workshop online</p>
+      <p class="note">Orders ship as signed download links.</p>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>&copy; <span id="year"></span> Weightwright</span>
+    <span>Tuned locally. Run locally.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var MODELS = [
+    { key:"llama-3-2-3b", name:"Llama 3.2 3B", params:3.21, layers:28, kv:112, arch:"Llama 3.2", role:"Edge", base:39, ctxAdd:29,
+      blurb:"Small enough for a laptop or a mini PC. Fast drafts, autocomplete and on-device assistants where nothing can leave the machine." },
+    { key:"llama-3-1-8b", name:"Llama 3.1 8B", params:8.03, layers:32, kv:128, arch:"Llama 3.1", role:"General", base:59, ctxAdd:29,
+      blurb:"The all-rounder. Drafting, summarising and everyday questions, with enough context to hold a whole document at once." },
+    { key:"deepseek-r1-distill-8b", name:"DeepSeek R1 Distill 8B", params:8.03, layers:32, kv:128, arch:"Llama 3.1", role:"Reasoning", base:69, ctxAdd:29,
+      blurb:"Thinks before it answers. Best for maths, debugging and multi-step problems where a fast wrong answer costs more than a slow right one." },
+    { key:"mistral-nemo-12b", name:"Mistral NeMo 12B", params:12.2, layers:40, kv:160, arch:"Mistral NeMo", role:"Multilingual", base:89, ctxAdd:29,
+      blurb:"Built for languages and long inputs. Steady across European languages and reliable on long documents at the full 128K context." },
+    { key:"qwen-2-5-14b", name:"Qwen 2.5 14B", params:14.7, layers:48, kv:192, arch:"Qwen 2.5", role:"Code", base:99, ctxAdd:29,
+      blurb:"The strongest small base for code. Reads and writes across languages, follows tight formatting instructions, and still fits one 16 GB card at 4-bit." },
+    { key:"gemma-2-27b", name:"Gemma 2 27B", params:27.2, layers:46, kv:368, arch:"Gemma 2", role:"Writing", base:179, ctxAdd:49,
+      blurb:"Clean, calm prose and careful instruction following. A good base for editing, documentation and anything customer facing." },
+    { key:"qwen-2-5-32b", name:"Qwen 2.5 32B", params:32.8, layers:64, kv:256, arch:"Qwen 2.5", role:"Code", base:199, ctxAdd:49,
+      blurb:"The step up for repositories and long files. Noticeably better at architecture questions than the 14B, and still fits a 24 GB card at 4-bit." },
+    { key:"llama-3-3-70b", name:"Llama 3.3 70B", params:70.6, layers:80, kv:320, arch:"Llama 3.3", role:"Frontier", base:449, ctxAdd:79,
+      blurb:"The closest a local model gets to frontier quality. It needs serious memory, so we tune it to the exact card you own." }
+  ];
+
+  var PRECISIONS = [
+    { id:"Q4_K_M", mult:1, bits:4.83, hint:"4-bit mixed. Best size to quality ratio for everyday use." },
+    { id:"Q8_0", mult:1.2, bits:8.5, hint:"8-bit. Near lossless, roughly double the disk and memory." },
+    { id:"FP16", mult:1.45, bits:16, hint:"Full half precision. Reference quality, heaviest to run." }
+  ];
+
+  var CONTEXTS = [
+    { id:"32K", tokens:32768, label:"32K tokens", add:0 },
+    { id:"128K", tokens:131072, label:"128K tokens", add:null }
+  ];
+
+  var CENSORSHIP = [
+    { id:"Standard", label:"Standard guardrails", add:0, hint:"Keeps the base model's built-in refusals. Best for anything customer facing." },
+    { id:"Uncensored", label:"Uncensored", add:29, hint:"The refusals are tuned out of the weights. Your own rules decide what it will do." }
+  ];
+
+  var GPUS = [
+    { id:"rtx-3060", name:"RTX 3060 12GB", vram:12, bw:360 },
+    { id:"rtx-4060ti", name:"RTX 4060 Ti 16GB", vram:16, bw:288 },
+    { id:"rtx-4070tis", name:"RTX 4070 Ti Super 16GB", vram:16, bw:672 },
+    { id:"rtx-4080s", name:"RTX 4080 Super 16GB", vram:16, bw:736 },
+    { id:"rtx-3090", name:"RTX 3090 24GB", vram:24, bw:936 },
+    { id:"rtx-4090", name:"RTX 4090 24GB", vram:24, bw:1008 },
+    { id:"rtx-5090", name:"RTX 5090 32GB", vram:32, bw:1792 },
+    { id:"rx-7900xtx", name:"RX 7900 XTX 24GB", vram:24, bw:960 },
+    { id:"m2-pro", name:"Apple M2 Pro 32GB", vram:24, bw:200 },
+    { id:"m3-max", name:"Apple M3 Max 48GB", vram:36, bw:400 },
+    { id:"m4-max", name:"Apple M4 Max 64GB", vram:48, bw:546 },
+    { id:"cpu-only", name:"CPU only (DDR5)", vram:0, bw:0 },
+    { id:"custom", name:"Custom / other", vram:null, bw:null }
+  ];
+
+  var GLOSSARY = [
+    { term:"Parameter (B)", short:"The model's size, in billions of numbers.",
+      plain:"A model is a huge pile of numbers (weights) that it adjusts while learning. 8B means 8 billion of them. More parameters usually means better answers and more memory needed.",
+      detail:"Roughly, each parameter costs 0.6 bytes at 4-bit and 2 bytes at full precision." },
+    { term:"Quantization", short:"Shrinking the numbers so the model fits.",
+      plain:"Instead of storing each weight with 16 bits of precision, quantization stores it with 4 or 8. The file gets smaller and runs faster, with a small quality cost you usually cannot feel.",
+      detail:"Q4_K_M keeps most of the quality at about a quarter of the size of FP16." },
+    { term:"Q4_K_M / Q8_0 / FP16", short:"How many bits each weight uses.",
+      plain:"Q4_K_M is a smart 4-bit squeeze, the usual everyday choice. Q8_0 is 8-bit, closer to the original. FP16 is the original half-precision weights, the largest and heaviest.",
+      detail:"Size roughly doubles from Q4 to Q8, and doubles again from Q8 to FP16." },
+    { term:"Guardrails / uncensored", short:"Whether the model refuses anything.",
+      plain:"A stock model ships with refusals built in. An uncensored build tunes those refusals out of the weights, so your own instructions decide what it will and will not do.",
+      detail:"Standard guardrails are the safer default for anything a customer will touch." },
+    { term:"GGUF", short:"The file format local models ship in.",
+      plain:"A single file that holds the weights plus everything needed to run them. You download one GGUF file and point a runner at it. No internet needed after that.",
+      detail:"GGUF is read by llama.cpp, Ollama and LM Studio." },
+    { term:"Context window", short:"How much text the model can hold in mind.",
+      plain:"The model reads and writes in tokens. The context window is how many tokens it can see at once: your prompt, the conversation so far and its answer all share it. Past that, the oldest text falls out.",
+      detail:"32K tokens is roughly 24,000 words. 128K is roughly 96,000 words." },
+    { term:"Token", short:"A chunk of text, about three quarters of a word.",
+      plain:"Models do not read letters, they read tokens. 'unbelievable' might be two or three tokens. Prices, speeds and context limits are all counted in tokens.",
+      detail:"1,000 tokens is about 750 English words." },
+    { term:"KV cache", short:"The model's short-term memory while it talks.",
+      plain:"To answer quickly, the model keeps a running note of everything it has read in this conversation. That note lives in memory and grows with every token of context you ask for.",
+      detail:"It is why a long context costs memory even when the weights already fit." },
+    { term:"VRAM", short:"Your graphics card's own memory.",
+      plain:"The model has to sit in VRAM to run fast. If it does not fit, the leftover layers spill into system RAM and speed drops sharply. VRAM is the single most important number for local AI.",
+      detail:"Weights plus KV cache plus a small overhead all share the same VRAM." },
+    { term:"Tokens per second", short:"How fast the model writes.",
+      plain:"Reading speed is about 6 to 8 tokens per second, so 30 tokens per second feels faster than you can read. Below 5 and you will notice the wait.",
+      detail:"Speed is limited by memory bandwidth, not raw compute, once the model fits." },
+    { term:"GPU offload", short:"How many layers you put on the graphics card.",
+      plain:"If the model is slightly too big, you can keep most layers on the GPU and leave a few on the CPU. It still works, just slower. 100% offload means everything on the GPU.",
+      detail:"Every layer you move to the CPU costs a noticeable amount of speed." },
+    { term:"Temperature", short:"How adventurous the answers are.",
+      plain:"Low temperature (0.1 to 0.4) gives focused, repeatable answers good for code and facts. Higher (0.7 to 1.1) gives more varied, creative writing.",
+      detail:"0 is fully deterministic. Above 1.2 answers start to drift." },
+    { term:"Top-p", short:"How wide a net the model casts for the next word.",
+      plain:"The model only considers the most likely words until their combined chance reaches top-p. 0.9 is a good default. Lower is safer and more predictable.",
+      detail:"Tune temperature first, then top-p." },
+    { term:"Fine-tuning / LoRA", short:"Teaching the model your own material.",
+      plain:"Fine-tuning continues training on your documents, notes or style. A LoRA is a small add-on file that does the same job without retraining the whole model.",
+      detail:"This is the work we do for you. You write the brief, we run the tuning." },
+    { term:"Runtime", short:"The program that actually runs the model.",
+      plain:"llama.cpp is the engine. Ollama wraps it with a simple command and model library. LM Studio gives you a desktop app. vLLM is for serving many users at once.",
+      detail:"Every build ships with the exact launch flags for its settings." }
+  ];
+
+  function money(v){ return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(v); }
+  function gb(v){ return new Intl.NumberFormat("en-US",{maximumFractionDigits:1}).format(v) + " GB"; }
+  function fmtContext(t){ if(!t||t<1024) return t+" tokens"; return Math.round(t/1024)+"K tokens"; }
+  function el(tag, cls, text){ var n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; }
+  function byKey(k){ for(var i=0;i<MODELS.length;i++) if(MODELS[i].key===k) return MODELS[i]; return MODELS[0]; }
+  function byId(list,id){ for(var i=0;i<list.length;i++) if(list[i].id===id) return list[i]; return list[0]; }
+  function weights(m,p){ return (m.params*p.bits)/8; }
+  function priceFor(m,p,c,ce){
+    var ctxAdd = c.add===null ? m.ctxAdd : c.add;
+    return Math.round(m.base*p.mult + ctxAdd + ce.add);
+  }
+
+  /* hero tiles */
+  var tilesRoot=document.getElementById("tiles");
+  var statusEl=document.getElementById("status");
+  var statusText=document.getElementById("statusText");
+  var COLS=16, ROWS=12, tiles=[];
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for(var i=0;i<COLS*ROWS;i++){ var t=el("div","tile"); t.dataset.i=i; tilesRoot.appendChild(t); tiles.push(t); }
+  function setStatus(txt,on){ statusText.textContent=txt; statusEl.classList.toggle("on",!!on); }
+  function cell(i){ return "Cell "+String(i%COLS).padStart(2,"0")+"\u00B7"+String(Math.floor(i/COLS)).padStart(2,"0")+" \u00B7 tuning"; }
+  var lastAuto=null;
+  function cycle(){
+    if(reduce) return;
+    if(lastAuto) lastAuto.classList.remove("up");
+    var pick=tiles[Math.floor(Math.random()*tiles.length)];
+    pick.classList.add("up"); lastAuto=pick; setStatus(cell(Number(pick.dataset.i)),true);
+    window.setTimeout(function(){ if(pick===lastAuto) setStatus("Standby",false); },2400);
+  }
+  if(!reduce){ window.setInterval(cycle,2600); window.setTimeout(cycle,900); }
+  tiles.forEach(function(tile){
+    tile.addEventListener("pointerenter",function(){ if(reduce) return; tile.classList.add("up"); setStatus(cell(Number(tile.dataset.i)),true); });
+    tile.addEventListener("pointerleave",function(){ if(tile===lastAuto) return; tile.classList.remove("up"); setStatus("Standby",false); });
+  });
+
+  /* model grid */
+  var grid=document.getElementById("modelGrid");
+  MODELS.forEach(function(m){
+    var card=el("article","card");
+    var top=el("div","card-top");
+    top.appendChild(el("span","pill",m.role));
+    top.appendChild(el("span","mono",""+m.params+"B"));
+    card.appendChild(top);
+    card.appendChild(el("h3",null,m.name));
+    card.appendChild(el("p",null,m.blurb));
+
+    var dl=el("dl");
+    [["Arch",m.arch],["Layers",String(m.layers)],["Context","128K"]].forEach(function(pair){
+      var cellEl=el("div");
+      cellEl.appendChild(el("dt",null,pair[0]));
+      cellEl.appendChild(el("dd",null,pair[1]));
+      dl.appendChild(cellEl);
+    });
+    card.appendChild(dl);
+
+    var foot=el("div","card-foot");
+    var from=el("span","from");
+    from.innerHTML="from <b>"+money(m.base)+"</b>";
+    foot.appendChild(from);
+    var go=el("button","go","Configure \u2192");
+    go.type="button";
+    go.addEventListener("click",function(){
+      state.model=m.key; state.precision="Q4_K_M"; state.context="32K"; state.censor="Standard";
+      render();
+      document.getElementById("build").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+    });
+    foot.appendChild(go);
+    card.appendChild(foot);
+    grid.appendChild(card);
+  });
+
+  /* build brief */
+  var state={ model:MODELS[1].key, precision:"Q4_K_M", context:"32K", censor:"Standard",
+              offload:100, temperature:0.7, topP:0.9, repeat:1.1, persona:"", notes:"" };
+  var builds=[];
+
+  var modelChoices=document.getElementById("modelChoices");
+  var precisionChoices=document.getElementById("precisionChoices");
+  var contextChoices=document.getElementById("contextChoices");
+  var censorChoices=document.getElementById("censorChoices");
+  var precisionHint=document.getElementById("precisionHint");
+  var censorHint=document.getElementById("censorHint");
+  var briefTitle=document.getElementById("briefTitle");
+  var briefBlurb=document.getElementById("briefBlurb");
+  var briefReadouts=document.getElementById("briefReadouts");
+  var buildPrice=document.getElementById("buildPrice");
+  var addNote=document.getElementById("addNote");
+  var manifestCount=document.getElementById("manifestCount");
+  var buildListRoot=document.getElementById("buildList");
+  var buildTotal=document.getElementById("buildTotal");
+  var buildTotalValue=document.getElementById("buildTotalValue");
+
+  function choice(label,active,fn){
+    var b=el("button","choice",label); b.type="button";
+    b.setAttribute("aria-pressed",active?"true":"false");
+    b.addEventListener("click",fn); return b;
+  }
+  function readout(label,value){
+    var d=el("div","readout");
+    d.appendChild(el("span",null,label));
+    d.appendChild(el("b",null,value));
+    return d;
+  }
+  function renderChoices(){
+    modelChoices.innerHTML="";
+    MODELS.forEach(function(m){ modelChoices.appendChild(choice(m.name,state.model===m.key,function(){ state.model=m.key; render(); })); });
+    precisionChoices.innerHTML="";
+    PRECISIONS.forEach(function(p){ precisionChoices.appendChild(choice(p.id,state.precision===p.id,function(){ state.precision=p.id; render(); })); });
+    contextChoices.innerHTML="";
+    CONTEXTS.forEach(function(c){ contextChoices.appendChild(choice(c.label,state.context===c.id,function(){ state.context=c.id; render(); })); });
+    censorChoices.innerHTML="";
+    CENSORSHIP.forEach(function(ce){ censorChoices.appendChild(choice(ce.label,state.censor===ce.id,function(){ state.censor=ce.id; render(); })); });
+  }
+  function render(){
+    renderChoices();
+    var m=byKey(state.model), p=byId(PRECISIONS,state.precision), c=byId(CONTEXTS,state.context), ce=byId(CENSORSHIP,state.censor);
+    briefTitle.textContent=m.name;
+    briefBlurb.textContent=m.blurb;
+    precisionHint.textContent=p.hint;
+    censorHint.textContent=ce.hint;
+
+    var w=weights(m,p), kv=(m.kv/1024/1024)*c.tokens;
+    briefReadouts.innerHTML="";
+    briefReadouts.appendChild(readout("Weights",w.toFixed(1)+" GB"));
+    briefReadouts.appendChild(readout("KV cache",kv.toFixed(1)+" GB"));
+    briefReadouts.appendChild(readout("Layers",String(m.layers)));
+    briefReadouts.appendChild(readout("Arch",m.arch));
+
+    buildPrice.textContent=money(priceFor(m,p,c,ce));
+  }
+
+  function bindSlider(id,key,labelId,fmt){
+    var input=document.getElementById(id);
+    input.addEventListener("input",function(e){
+      state[key]=Number(e.target.value);
+      document.getElementById(labelId).textContent=fmt(state[key]);
+    });
+  }
+  bindSlider("offload","offload","offloadValue",function(v){ return v+"%"; });
+  bindSlider("temperature","temperature","temperatureValue",function(v){ return v.toFixed(2); });
+  bindSlider("topP","topP","topPValue",function(v){ return v.toFixed(2); });
+  bindSlider("repeat","repeat","repeatValue",function(v){ return v.toFixed(2); });
+  document.getElementById("persona").addEventListener("input",function(e){ state.persona=e.target.value; });
+  document.getElementById("notes").addEventListener("input",function(e){ state.notes=e.target.value; });
+
+  function renderBuilds(){
+    buildListRoot.innerHTML="";
+    if(!builds.length){ buildTotal.hidden=true; manifestCount.textContent="0"; return; }
+    var total=0;
+    builds.forEach(function(b,index){
+      total+=b.price;
+      var item=el("div","build-item");
+      var left=el("div");
+      left.appendChild(el("strong",null,b.model+" \u00B7 "+b.precision));
+      left.appendChild(el("p",null,[b.context+" context",b.censor,b.offload+"% offload","temp "+b.temperature.toFixed(2)].join(" \u00B7 ")));
+      item.appendChild(left);
+      var right=el("div");
+      right.appendChild(el("div","price",money(b.price)));
+      var rm=el("button",null,"Remove"); rm.type="button";
+      rm.addEventListener("click",function(){ builds.splice(index,1); renderBuilds(); });
+      right.appendChild(rm);
+      item.appendChild(right);
+      buildListRoot.appendChild(item);
+    });
+    buildTotal.hidden=false;
+    buildTotalValue.textContent=money(total);
+    manifestCount.textContent=String(builds.length);
+  }
+
+  document.getElementById("addBuild").addEventListener("click",function(){
+    var m=byKey(state.model), p=byId(PRECISIONS,state.precision), c=byId(CONTEXTS,state.context), ce=byId(CENSORSHIP,state.censor);
+    builds.push({
+      model:m.name, precision:p.id, context:c.id, censor:ce.label,
+      offload:state.offload, temperature:state.temperature, topP:state.topP, repeat:state.repeat,
+      persona:state.persona.trim(), notes:state.notes.trim(),
+      price:priceFor(m,p,c,ce)
+    });
+    renderBuilds();
+    addNote.textContent="Added. "+m.name+" is in your builds with the brief attached.";
+  });
+
+  /* hardware tables */
+  var OVERHEAD=1.2;
+  function need(m,p){ return weights(m,p)+OVERHEAD; }
+  var modelTable=document.getElementById("modelTable");
+  MODELS.forEach(function(m){
+    var tr=el("tr");
+    var tdName=el("td");
+    tdName.appendChild(el("span","name",m.name));
+    tdName.appendChild(el("span","role",m.role));
+    tr.appendChild(tdName);
+    [PRECISIONS[0],PRECISIONS[1],PRECISIONS[2]].forEach(function(p){ tr.appendChild(el("td",null,gb(need(m,p)))); });
+    var fit=GPUS.filter(function(g){ return g.vram!==null && g.vram>0 && g.vram>=need(m,PRECISIONS[0]); });
+    var text = fit.length===0 ? "Needs multiple cards or heavy offload"
+      : fit.slice(0,3).map(function(g){ return g.name; }).join(", ") + (fit.length>3 ? " +"+(fit.length-3) : "");
+    tr.appendChild(el("td",null,text));
+    modelTable.appendChild(tr);
+  });
+
+  var gpuTable=document.getElementById("gpuTable");
+  GPUS.filter(function(g){ return g.vram!==null; }).forEach(function(g){
+    var best=null;
+    MODELS.forEach(function(m){
+      PRECISIONS.forEach(function(p){
+        var n=need(m,p);
+        if(n>g.vram) return;
+        var score=m.params*p.bits;
+        if(!best||score>best.score) best={ name:m.name, precision:p.id, score:score, weights:weights(m,p) };
+      });
+    });
+    var tr=el("tr");
+    tr.appendChild(el("td",null,g.name));
+    tr.appendChild(el("td",null,g.vram>0?g.vram+" GB":"\u2014"));
+    tr.appendChild(el("td",null,g.bw>0?g.bw+" GB/s":"system RAM"));
+    var td=el("td");
+    if(best){ td.appendChild(el("span",null,best.name)); td.appendChild(el("span","pill"," "+best.precision)); }
+    else { td.textContent="Small models only"; }
+    tr.appendChild(td);
+    var speed = best && g.bw>0 ? Math.round((g.bw/best.weights)*0.62)+" tok/s" : "\u2014";
+    tr.appendChild(el("td",null,speed));
+    gpuTable.appendChild(tr);
+  });
+
+  /* rig */
+  var gpuSelect=document.getElementById("gpu");
+  GPUS.forEach(function(g){ var o=el("option",null,g.name); o.value=g.id; gpuSelect.appendChild(o); });
+  gpuSelect.value="rtx-4090";
+  var rigModelSelect=document.getElementById("rigModel");
+  MODELS.forEach(function(m){ var o=el("option",null,m.name); o.value=m.key; rigModelSelect.appendChild(o); });
+  var rigPrecisionSelect=document.getElementById("rigPrecision");
+  PRECISIONS.forEach(function(p){ var o=el("option",null,p.id); o.value=p.id; rigPrecisionSelect.appendChild(o); });
+  var rigContextRoot=document.getElementById("rigContext");
+  var rigState={ context:"32K" };
+  var rigSpeed=document.getElementById("rigSpeed");
+  var rigVerdict=document.getElementById("rigVerdict");
+  var rigReadouts=document.getElementById("rigReadouts");
+  var rigRecs=document.getElementById("rigRecs");
+  var customFields=document.getElementById("customGpuFields");
+
+  function renderRigContext(){
+    rigContextRoot.innerHTML="";
+    CONTEXTS.forEach(function(c){
+      rigContextRoot.appendChild(choice(c.label,rigState.context===c.id,function(){ rigState.context=c.id; renderRig(); }));
+    });
+  }
+  function estimate(vram,bw,ram,m,p,tokens){
+    var RAM_BW=80, EFF=0.62;
+    var w=weights(m,p), kvPer=(m.kv/1024/1024), kv=kvPer*tokens;
+    var needed=w+kv+OVERHEAD;
+    var usable=Math.max(0,vram-OVERHEAD);
+    var split=w>0?Math.min(1,usable/w):0;
+    var eff=split*bw+(1-split)*RAM_BW;
+    var speed=w>0?(eff/w)*EFF*(split<1?0.85:1):0;
+    var room=vram-w-OVERHEAD;
+    var maxContext=room>0?Math.min(131072,Math.floor(room/kvPer)):0;
+    return { w:w, kv:kv, needed:needed, split:split, speed:speed, maxContext:maxContext,
+             fitsVram:needed<=vram, fitsTotal:needed<=vram+ram };
+  }
+  function renderRig(){
+    renderRigContext();
+    var gpu=null;
+    for(var i=0;i<GPUS.length;i++) if(GPUS[i].id===gpuSelect.value) gpu=GPUS[i];
+    if(!gpu) gpu=GPUS[0];
+    customFields.hidden = gpu.vram!==null;
+
+    var vram = gpu.vram===null ? Number(document.getElementById("customVram").value)||0 : gpu.vram;
+    var bw = gpu.bw===null ? Number(document.getElementById("customBw").value)||0 : gpu.bw;
+    var ram = Number(document.getElementById("ram").value)||0;
+    var m=byKey(rigModelSelect.value), p=byId(PRECISIONS,rigPrecisionSelect.value), c=byId(CONTEXTS,rigState.context);
+    var r=estimate(vram,bw,ram,m,p,c.tokens);
+
+    rigSpeed.textContent = r.speed>=10 ? String(Math.round(r.speed)) : r.speed.toFixed(1);
+    var verdict = r.fitsVram ? ["fits","Fits fully in VRAM"] : r.fitsTotal ? ["partial","Runs partly on CPU"] : ["too-large","Too large for this rig"];
+    rigVerdict.className="verdict "+verdict[0];
+    rigVerdict.textContent=verdict[1];
+
+    rigReadouts.innerHTML="";
+    rigReadouts.appendChild(readout("Longest context",fmtContext(r.maxContext)));
+    rigReadouts.appendChild(readout("Offload ratio",Math.round(r.split*100)+"% on GPU"));
+    rigReadouts.appendChild(readout("Weights",gb(r.w)));
+    rigReadouts.appendChild(readout("KV at chosen context",gb(r.kv)));
+    rigReadouts.appendChild(readout("Memory needed",gb(r.needed)));
+    rigReadouts.appendChild(readout("Memory available",gb(vram+ram)));
+
+    rigRecs.innerHTML="";
+    var any=false;
+    MODELS.forEach(function(mm){
+      for(var k=0;k<PRECISIONS.length;k++){
+        var w=weights(mm,PRECISIONS[k]);
+        if(w+OVERHEAD<=vram){ addRec(mm.name,PRECISIONS[k].id,"all in VRAM"); any=true; break; }
+        if(w+OVERHEAD<=vram+ram){ addRec(mm.name,PRECISIONS[k].id,"some in RAM"); any=true; break; }
+      }
+    });
+    if(!any) rigRecs.appendChild(el("li",null,"Nothing in the catalogue fits in "+gb(vram+ram)+" of memory."));
+  }
+  function addRec(name,precision,place){
+    var li=el("li");
+    li.appendChild(el("span",null,name+" \u00B7 "+precision));
+    li.appendChild(el("span",null,place));
+    rigRecs.appendChild(li);
+  }
+  gpuSelect.addEventListener("change",renderRig);
+  rigModelSelect.addEventListener("change",renderRig);
+  rigPrecisionSelect.addEventListener("change",renderRig);
+  document.getElementById("ram").addEventListener("input",renderRig);
+  document.getElementById("customVram").addEventListener("input",renderRig);
+  document.getElementById("customBw").addEventListener("input",renderRig);
+
+  /* glossary */
+  var glossaryRoot=document.getElementById("glossaryList");
+  GLOSSARY.forEach(function(entry){
+    var d=el("details");
+    var s=el("summary");
+    var left=el("div");
+    left.appendChild(el("h3",null,entry.term));
+    left.appendChild(el("p",null,entry.short));
+    s.appendChild(left);
+    s.appendChild(el("span","plus","+"));
+    d.appendChild(s);
+    var body=el("div","detail-body");
+    body.appendChild(el("p",null,entry.plain));
+    body.appendChild(el("p","more",entry.detail));
+    d.appendChild(body);
+    glossaryRoot.appendChild(d);
+  });
+
+  document.getElementById("year").textContent=String(new Date().getFullYear());
+  render();
+  renderBuilds();
+  renderRig();
+})();
+</script>
+</body>
+</html>
+
